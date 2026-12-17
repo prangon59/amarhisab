@@ -1,12 +1,15 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-enum BookWorkspace { personal, business }
+import '../../data/database/database_providers.dart';
 
-final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
+/// Persisted theme mode backed by SQLite `app_settings`.
+final themeModeProvider = Provider<ThemeMode>((ref) {
+  return ref.watch(preferencesProvider).valueOrNull?.themeMode ??
+      ThemeMode.system;
+});
 
-final activeBookProvider = StateProvider<BookWorkspace>(
-  (ref) => BookWorkspace.personal,
-);
-
-final hideBalancesProvider = StateProvider<bool>((ref) => false);
+/// Persisted privacy balance mask backed by SQLite `app_settings`.
+final hideBalancesProvider = Provider<bool>((ref) {
+  return ref.watch(preferencesProvider).valueOrNull?.hideBalances ?? false;
+});

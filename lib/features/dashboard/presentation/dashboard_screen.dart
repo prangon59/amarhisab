@@ -1,13 +1,16 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../app/providers/app_shell_providers.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/mesh_hero_card.dart';
 import '../../../core/widgets/modern_card.dart';
+import '../../../data/database/app_database.dart';
+import '../../../data/database/daos/ledger_dao.dart';
+import '../../../data/database/daos/settings_dao.dart';
+import '../../../data/database/database_providers.dart';
 import '../../../l10n/app_localizations.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -17,17 +20,34 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final activeBook = ref.watch(activeBookProvider);
-    final hidden = ref.watch(hideBalancesProvider);
+    final prefs =
+        ref.watch(preferencesProvider).valueOrNull ?? const AppPreferences();
+    final books = ref.watch(activeBooksProvider).valueOrNull ?? const <BookRow>[];
+    final activeBook = ref.watch(activeBookRowProvider);
+    final overview =
+        ref.watch(bookOverviewProvider).valueOrNull ?? BookOverview.empty;
 
-    final bookLabel = activeBook == BookWorkspace.personal
-        ? l10n.bookPersonal
-        : l10n.bookBusiness;
-    final bookDotColor = activeBook == BookWorkspace.personal
-        ? colors.primary
-        : colors.liability;
+    final bookLabel = activeBook?.name ?? l10n.bookPersonal;
+    final bookDotColor =
+        activeBook != null ? Color(activeBook.color) : colors.primary;
 
-    String money(String value) => hidden ? '৳ ••••••' : value;
+    final liquidFormatted = prefs.formatMoney(
+      overview.liquidBalanceMinor,
+      maskIfHidden: true,
+    );
+    final netWorthFormatted = prefs.formatMoney(
+      overview.trueNetWorthMinor,
+      maskIfHidden: true,
+    );
+    final incomeFormatted = prefs.formatMoney(
+      overview.periodIncomeMinor,
+      showPlus: true,
+      maskIfHidden: true,
+    );
+    final expenseFormatted = prefs.formatMoney(
+      -overview.periodExpenseMinor,
+      maskIfHidden: true,
+    );
 
     return SafeArea(
       bottom: false,
@@ -39,7 +59,7 @@ class DashboardScreen extends ConsumerWidget {
           AppSpacing.dockClearance,
         ),
         children: [
-          // Header: Book Switcher Pill + Privacy Eye Toggle
+          // Header: Book Switcher Pill + Privacy Eye Toggle (SQLite-persisted)
           Row(
             children: [
               Expanded(
@@ -51,7 +71,9 @@ class DashboardScreen extends ConsumerWidget {
                       vertical: 10,
                     ),
                     borderRadius: AppRadii.pillRadius,
-                    onTap: () => _showBookSwitcher(context, ref),
+                    onTap: books.isEmpty
+                        ? null
+                        : () => _showBookSwitcher(context, ref, books, activeBook),
                     child: Row(
                       key: const Key('book_switcher_pill'),
                       mainAxisSize: MainAxisSize.min,
@@ -87,20 +109,22 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(width: AppSpacing.sm),
               Semantics(
                 button: true,
-                label: hidden
+                label: prefs.hideBalances
                     ? l10n.showBalancesTooltip
                     : l10n.hideBalancesTooltip,
                 child: ModernCard(
                   padding: EdgeInsets.zero,
                   borderRadius: AppRadii.pillRadius,
-                  onTap: () =>
-                      ref.read(hideBalancesProvider.notifier).state = !hidden,
+                  onTap: () => ref
+                      .read(databaseProvider)
+                      .settingsDao
+                      .setHideBalances(!prefs.hideBalances),
                   child: SizedBox(
                     key: const Key('privacy_toggle_button'),
                     width: AppSpacing.minTouchTarget,
                     height: AppSpacing.minTouchTarget,
                     child: Icon(
-                      hidden
+                      prefs.hideBalances
                           ? Icons.visibility_off_rounded
                           : Icons.visibility_rounded,
                       size: 20,
@@ -113,7 +137,7 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // Mesh-Gradient Hero Balance Card
+          // Mesh-Gradient Hero Balance Card (Live SQLite Integer Sums)
           MeshHeroCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,7 +146,9 @@ class DashboardScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${l10n.liquidBalance} · ${l10n.walletsCountZero}',
+                        overview.activeAccountCount == 0
+                            ? '${l10n.liquidBalance} · ${l10n.walletsCountZero}'
+                            : '${l10n.liquidBalance} · ${overview.activeAccountCount} wallets',
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: Colors.white.withValues(alpha: 0.88),
                         ),
@@ -136,7 +162,7 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                       borderRadius: AppRadii.pillRadius,
                       child: Text(
-                        'BDT ৳',
+                        '${prefs.currencyCode} ${prefs.currencySymbol}',
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: Colors.white,
                         ),
@@ -149,7 +175,7 @@ class DashboardScreen extends ConsumerWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    money('৳ 0.00'),
+                    liquidFormatted,
                     key: const Key('hero_balance_value'),
                     style: Theme.of(context).textTheme.displaySmall?.copyWith(
                       color: Colors.white,
@@ -172,7 +198,7 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Text(
-                        money('৳ 0.00'),
+                        netWorthFormatted,
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: Colors.white,
                           fontFeatures: AppTypography.tabularFeatures,
@@ -195,7 +221,7 @@ class DashboardScreen extends ConsumerWidget {
                   iconColor: colors.income,
                   iconBg: colors.incomeSoft,
                   label: '${l10n.monthlyIncome} (${l10n.thisMonth})',
-                  amount: money('+৳ 0.00'),
+                  amount: incomeFormatted,
                   amountColor: colors.income,
                 ),
               ),
@@ -206,7 +232,7 @@ class DashboardScreen extends ConsumerWidget {
                   iconColor: colors.expense,
                   iconBg: colors.expenseSoft,
                   label: '${l10n.monthlyExpense} (${l10n.thisMonth})',
-                  amount: money('-৳ 0.00'),
+                  amount: expenseFormatted,
                   amountColor: colors.expense,
                 ),
               ),
@@ -241,10 +267,13 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  void _showBookSwitcher(BuildContext context, WidgetRef ref) {
+  void _showBookSwitcher(
+    BuildContext context,
+    WidgetRef ref,
+    List<BookRow> books,
+    BookRow? activeBook,
+  ) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final current = ref.read(activeBookProvider);
 
     showModalBottomSheet<void>(
       context: context,
@@ -274,33 +303,26 @@ class DashboardScreen extends ConsumerWidget {
                   style: Theme.of(ctx).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                _BookOptionTile(
-                  key: const Key('book_option_personal'),
-                  title: l10n.bookPersonal,
-                  icon: Icons.person_rounded,
-                  accent: colors.primary,
-                  selected: current == BookWorkspace.personal,
-                  activeBadge: l10n.bookActiveBadge,
-                  onTap: () {
-                    ref.read(activeBookProvider.notifier).state =
-                        BookWorkspace.personal;
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _BookOptionTile(
-                  key: const Key('book_option_business'),
-                  title: l10n.bookBusiness,
-                  icon: Icons.storefront_rounded,
-                  accent: colors.liability,
-                  selected: current == BookWorkspace.business,
-                  activeBadge: l10n.bookActiveBadge,
-                  onTap: () {
-                    ref.read(activeBookProvider.notifier).state =
-                        BookWorkspace.business;
-                    Navigator.of(ctx).pop();
-                  },
-                ),
+                for (final book in books) ...[
+                  _BookOptionTile(
+                    key: Key('book_option_${book.bookType}'),
+                    title: book.name,
+                    icon: book.bookType == 'business'
+                        ? Icons.storefront_rounded
+                        : Icons.person_rounded,
+                    accent: Color(book.color),
+                    selected: activeBook?.id == book.id,
+                    activeBadge: l10n.bookActiveBadge,
+                    onTap: () {
+                      ref
+                          .read(databaseProvider)
+                          .settingsDao
+                          .setActiveBookId(book.id);
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
               ],
             ),
           ),

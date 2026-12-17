@@ -3,14 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../core/money/money_expression.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/primary_gradient_button.dart';
 import '../../../l10n/app_localizations.dart';
 
 enum QuickEntryMode { expense, income, transfer }
 
-/// Interactive calculator keypad preview sheet for Milestone 1.
-/// Connects to SQLite accounts & categories in Milestone 4.
+/// Interactive calculator keypad sheet using pure integer [MoneyExpression].
+/// Connects to full transaction saving in Milestone 4.
 class QuickEntrySheet extends StatefulWidget {
   const QuickEntrySheet({super.key});
 
@@ -35,7 +36,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
         return;
       }
       if (key == '=') {
-        _expression = _evaluateExpression(_expression);
+        _expression = MoneyExpression.evaluateToDisplay(_expression);
         return;
       }
 
@@ -64,60 +65,6 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
         _expression = '$_expression$key';
       }
     });
-  }
-
-  /// Evaluates simple left-to-right arithmetic in integer minor units (paisa)
-  /// to avoid floating-point rounding drift.
-  static String _evaluateExpression(String raw) {
-    final tokens = <String>[];
-    final buf = StringBuffer();
-    const ops = {'+', '−', '×', '÷'};
-    for (var i = 0; i < raw.length; i++) {
-      final ch = raw[i];
-      if (ops.contains(ch)) {
-        if (buf.isNotEmpty) {
-          tokens.add(buf.toString());
-          buf.clear();
-        }
-        tokens.add(ch);
-      } else {
-        buf.write(ch);
-      }
-    }
-    if (buf.isNotEmpty) tokens.add(buf.toString());
-    if (tokens.isEmpty) return '0';
-
-    int toMinor(String numStr) {
-      final parts = numStr.split('.');
-      final whole = int.tryParse(parts[0]) ?? 0;
-      final fracRaw = parts.length > 1 ? parts[1] : '';
-      final fracPadded = '${fracRaw}00'.substring(0, 2);
-      final frac = int.tryParse(fracPadded) ?? 0;
-      return whole * 100 + frac;
-    }
-
-    int acc = toMinor(tokens[0]);
-    for (var i = 1; i + 1 < tokens.length; i += 2) {
-      final op = tokens[i];
-      final rhs = toMinor(tokens[i + 1]);
-      switch (op) {
-        case '+':
-          acc += rhs;
-        case '−':
-          acc = (acc - rhs).clamp(0, 9999999999999);
-        case '×':
-          acc = ((acc * rhs) / 100).round();
-        case '÷':
-          if (rhs != 0) {
-            acc = ((acc * 100) / rhs).round();
-          }
-      }
-    }
-
-    final whole = acc ~/ 100;
-    final rem = acc % 100;
-    if (rem == 0) return '$whole';
-    return '$whole.${rem.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -150,7 +97,6 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Drag handle
             Container(
               width: 40,
               height: 4,
@@ -160,8 +106,6 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-
-            // Mode pill segmented control
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
@@ -189,8 +133,6 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-
-            // Live Amount Display
             ModernCard(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,
@@ -228,8 +170,6 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-
-            // Calculator Keypad
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -266,8 +206,6 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
               },
             ),
             const SizedBox(height: AppSpacing.sm),
-
-            // Clear & Equals row
             Row(
               children: [
                 Expanded(
@@ -300,11 +238,11 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-
             PrimaryGradientButton(
               label: l10n.donePreviewButton,
               onPressed: () {
-                final evaluated = _evaluateExpression(_expression);
+                final evaluated =
+                    MoneyExpression.evaluateToDisplay(_expression);
                 Navigator.of(context).pop(evaluated);
               },
             ),

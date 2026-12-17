@@ -71,10 +71,9 @@
 git clone https://github.com/prangon59/amarhisab.git
 cd amarhisab
 flutter pub get
+dart run build_runner build
 flutter gen-l10n
 ```
-
-> *Note: Starting in Milestone 2 (Drift SQLite), also run `dart run build_runner build --delete-conflicting-outputs`.*
 
 ---
 
@@ -160,5 +159,5 @@ Output APK: `build/app/outputs/flutter-apk/app-release.apk`
 - **`flutter devices` doesn't show Samsung Galaxy S9+:** Install Samsung Android USB Driver, use a data-capable USB cable (not charge-only), set USB mode to *File Transfer (MTP)*, and accept the RSA debugging prompt on the phone.
 - **Windows path with spaces (`Error when reading '/main.dart'`):** Always pass `-t lib/main.dart` when running `flutter run` or `flutter build apk` inside a folder containing spaces (e.g., `Software Development lab`).
 - **Gradle `Network is unreachable` / IPv6 download error:** Set `$env:JAVA_TOOL_OPTIONS='-Djava.net.preferIPv4Stack=true'` before running Gradle/Flutter Android builds.
-- **Drift generated files missing:** Run `dart run build_runner build --delete-conflicting-outputs`.
+- **Drift generated files missing:** Run `dart run build_runner build`. To refresh the versioned schema snapshot after a schema bump, run `dart run drift_dev schema dump lib/data/database/app_database.dart drift_schemas/`.
 - **Android licenses not accepted:** Run `flutter doctor --android-licenses`.

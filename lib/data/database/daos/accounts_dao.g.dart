@@ -1,0 +1,34 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'accounts_dao.dart';
+
+// ignore_for_file: type=lint
+mixin _$AccountsDaoMixin on DatabaseAccessor<AppDatabase> {
+  $BooksTable get books => attachedDatabase.books;
+  $AccountsTable get accounts => attachedDatabase.accounts;
+  $CategoriesTable get categories => attachedDatabase.categories;
+  $ObligationsTable get obligations => attachedDatabase.obligations;
+  $RecurringRulesTable get recurringRules => attachedDatabase.recurringRules;
+  $TransactionsTable get transactions => attachedDatabase.transactions;
+  AccountsDaoManager get managers => AccountsDaoManager(this);
+}
+
+class AccountsDaoManager {
+  final _$AccountsDaoMixin _db;
+  AccountsDaoManager(this._db);
+  $$BooksTableTableManager get books =>
+      $$BooksTableTableManager(_db.attachedDatabase, _db.books);
+  $$AccountsTableTableManager get accounts =>
+      $$AccountsTableTableManager(_db.attachedDatabase, _db.accounts);
+  $$CategoriesTableTableManager get categories =>
+      $$CategoriesTableTableManager(_db.attachedDatabase, _db.categories);
+  $$ObligationsTableTableManager get obligations =>
+      $$ObligationsTableTableManager(_db.attachedDatabase, _db.obligations);
+  $$RecurringRulesTableTableManager get recurringRules =>
+      $$RecurringRulesTableTableManager(
+        _db.attachedDatabase,
+        _db.recurringRules,
+      );
+  $$TransactionsTableTableManager get transactions =>
+      $$TransactionsTableTableManager(_db.attachedDatabase, _db.transactions);
+}

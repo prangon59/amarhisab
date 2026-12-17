@@ -5,9 +5,13 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'daos/accounts_dao.dart';
 import 'daos/books_dao.dart';
+import 'daos/categories_dao.dart';
 import 'daos/ledger_dao.dart';
+import 'daos/obligations_dao.dart';
 import 'daos/settings_dao.dart';
+import 'daos/transactions_dao.dart';
 import 'tables/schema_tables.dart';
 
 part 'app_database.g.dart';
@@ -26,6 +30,10 @@ part 'app_database.g.dart';
   daos: [
     SettingsDao,
     BooksDao,
+    AccountsDao,
+    CategoriesDao,
+    TransactionsDao,
+    ObligationsDao,
     LedgerDao,
   ],
 )

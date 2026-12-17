@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/floating_nav_dock.dart';
-import '../../features/transactions/presentation/quick_entry_sheet.dart';
+import '../../features/transactions/presentation/add_transaction_sheet.dart';
 import '../../l10n/app_localizations.dart';
 
 class MainShellScreen extends StatelessWidget {
@@ -53,24 +53,12 @@ class MainShellScreen extends StatelessWidget {
             initialLocation: index == navigationShell.currentIndex,
           );
         },
-        onAddPressed: () => _openQuickEntry(context),
+        onAddPressed: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => const AddTransactionSheet(),
+        ),
       ),
     );
-  }
-
-  Future<void> _openQuickEntry(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const QuickEntrySheet(),
-    );
-    if (result != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('৳ $result · ${l10n.keypadPreviewToast}')),
-        );
-    }
   }
 }

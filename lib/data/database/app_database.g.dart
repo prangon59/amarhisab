@@ -5239,6 +5239,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final SettingsDao settingsDao = SettingsDao(this as AppDatabase);
   late final BooksDao booksDao = BooksDao(this as AppDatabase);
+  late final AccountsDao accountsDao = AccountsDao(this as AppDatabase);
+  late final CategoriesDao categoriesDao = CategoriesDao(this as AppDatabase);
+  late final TransactionsDao transactionsDao = TransactionsDao(
+    this as AppDatabase,
+  );
+  late final ObligationsDao obligationsDao = ObligationsDao(
+    this as AppDatabase,
+  );
   late final LedgerDao ledgerDao = LedgerDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>

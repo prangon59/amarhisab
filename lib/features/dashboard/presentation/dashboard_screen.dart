@@ -1,17 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../core/constants/app_catalog.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/mesh_hero_card.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/daos/ledger_dao.dart';
 import '../../../data/database/daos/settings_dao.dart';
+import '../../../data/database/daos/transactions_dao.dart';
 import '../../../data/database/database_providers.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../accounts/presentation/accounts_screen.dart';
+import '../../transactions/presentation/add_transaction_sheet.dart';
+import '../../transactions/presentation/transaction_row_tile.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -22,10 +29,17 @@ class DashboardScreen extends ConsumerWidget {
     final colors = context.colors;
     final prefs =
         ref.watch(preferencesProvider).valueOrNull ?? const AppPreferences();
-    final books = ref.watch(activeBooksProvider).valueOrNull ?? const <BookRow>[];
+    final books =
+        ref.watch(activeBooksProvider).valueOrNull ?? const <BookRow>[];
     final activeBook = ref.watch(activeBookRowProvider);
     final overview =
         ref.watch(bookOverviewProvider).valueOrNull ?? BookOverview.empty;
+    final accounts =
+        ref.watch(activeAccountsProvider).valueOrNull ??
+        const <AccountWithBalance>[];
+    final recent =
+        ref.watch(recentTransactionsProvider).valueOrNull ??
+        const <TransactionDetail>[];
 
     final bookLabel = activeBook?.name ?? l10n.bookPersonal;
     final bookDotColor =
@@ -59,7 +73,7 @@ class DashboardScreen extends ConsumerWidget {
           AppSpacing.dockClearance,
         ),
         children: [
-          // Header: Book Switcher Pill + Privacy Eye Toggle (SQLite-persisted)
+          // Header: Book Switcher Pill + Privacy Eye Toggle
           Row(
             children: [
               Expanded(
@@ -73,7 +87,8 @@ class DashboardScreen extends ConsumerWidget {
                     borderRadius: AppRadii.pillRadius,
                     onTap: books.isEmpty
                         ? null
-                        : () => _showBookSwitcher(context, ref, books, activeBook),
+                        : () =>
+                            _showBookSwitcher(context, ref, books, activeBook),
                     child: Row(
                       key: const Key('book_switcher_pill'),
                       mainAxisSize: MainAxisSize.min,
@@ -137,7 +152,7 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // Mesh-Gradient Hero Balance Card (Live SQLite Integer Sums)
+          // Mesh-Gradient Hero Card (Liquid Balance + Live True Net Worth)
           MeshHeroCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,7 +163,7 @@ class DashboardScreen extends ConsumerWidget {
                       child: Text(
                         overview.activeAccountCount == 0
                             ? '${l10n.liquidBalance} · ${l10n.walletsCountZero}'
-                            : '${l10n.liquidBalance} · ${overview.activeAccountCount} wallets',
+                            : '${l10n.liquidBalance} · ${overview.activeAccountCount} wallet${overview.activeAccountCount == 1 ? '' : 's'}',
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: Colors.white.withValues(alpha: 0.88),
                         ),
@@ -184,26 +199,63 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 FrostedGlassContainer(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
                     children: [
-                      Flexible(
-                        child: Text(
-                          l10n.trueNetWorth,
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.9),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              l10n.trueNetWorth,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            netWorthFormatted,
+                            key: const Key('hero_net_worth_value'),
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: Colors.white,
+                                  fontFeatures: AppTypography.tabularFeatures,
+                                ),
+                          ),
+                        ],
+                      ),
+                      if (overview.hasObligationDelta) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Out ${prefs.formatMoney(overview.externalAssetsMinor, showPlus: true, maskIfHidden: true)}',
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: Colors.white.withValues(alpha: 0.82),
+                                      fontFeatures: AppTypography.tabularFeatures,
+                                    ),
                               ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Flexible(
+                              child: Text(
+                                'Held ${prefs.formatMoney(-overview.liabilitiesMinor, maskIfHidden: true)}',
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: Colors.white.withValues(alpha: 0.82),
+                                      fontFeatures: AppTypography.tabularFeatures,
+                                    ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        netWorthFormatted,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: Colors.white,
-                          fontFeatures: AppTypography.tabularFeatures,
-                        ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -240,28 +292,183 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
 
-          Text(
-            l10n.walletsTitle,
-            style: Theme.of(context).textTheme.titleMedium,
+          // Wallets Section
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.walletsTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.push(AppRoutes.accounts),
+                child: Text(l10n.manage),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          EmptyStateView(
-            icon: Icons.account_balance_wallet_rounded,
-            title: l10n.emptyWalletsTitle,
-            body: l10n.emptyWalletsBody,
-          ),
+          if (accounts.isEmpty)
+            EmptyStateView(
+              icon: Icons.account_balance_wallet_rounded,
+              title: l10n.emptyWalletsTitle,
+              body: l10n.emptyWalletsBody,
+              actionLabel: l10n.addWalletCta,
+              onAction: activeBook == null
+                  ? null
+                  : () => showAccountEditorSheet(
+                      context,
+                      ref,
+                      bookId: activeBook.id,
+                    ),
+            )
+          else
+            SizedBox(
+              height: 98,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: accounts.length + 1,
+                separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (ctx, i) {
+                  if (i == accounts.length) {
+                    return ModernCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      onTap: activeBook == null
+                          ? null
+                          : () => showAccountEditorSheet(
+                              context,
+                              ref,
+                              bookId: activeBook.id,
+                            ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add_rounded, color: colors.primary),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.addWalletCta,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(color: colors.primary),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  final item = accounts[i];
+                  final acc = item.account;
+                  return SizedBox(
+                    width: 152,
+                    child: ModernCard(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      onTap: () => context.push(AppRoutes.accounts),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                AppIconCatalog.iconForAccountType(acc.type),
+                                size: 18,
+                                color: Color(acc.color),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  acc.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.labelMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              prefs.formatMoney(
+                                item.balanceMinor,
+                                maskIfHidden: true,
+                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                    color: item.balanceMinor < 0
+                                        ? colors.expense
+                                        : colors.textPrimary,
+                                    fontFeatures: AppTypography.tabularFeatures,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           const SizedBox(height: AppSpacing.xl),
 
-          Text(
-            l10n.recentActivityTitle,
-            style: Theme.of(context).textTheme.titleMedium,
+          // Recent Transactions Section
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.recentActivityTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.go(AppRoutes.history),
+                child: Text(l10n.seeAll),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          EmptyStateView(
-            icon: Icons.receipt_long_rounded,
-            title: l10n.emptyTransactionsTitle,
-            body: l10n.emptyTransactionsBody,
-          ),
+          if (recent.isEmpty)
+            EmptyStateView(
+              icon: Icons.receipt_long_rounded,
+              title: l10n.emptyTransactionsTitle,
+              body: l10n.emptyTransactionsBody,
+            )
+          else
+            ModernCard(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                children: [
+                  for (var i = 0; i < recent.length; i++) ...[
+                    TransactionRowTile(
+                      detail: recent[i],
+                      prefs: prefs,
+                      onTap: recent[i].isStandardEditable
+                          ? () => showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              builder: (_) =>
+                                  AddTransactionSheet(existing: recent[i]),
+                            )
+                          : (recent[i].tx.obligationId != null
+                                ? () => context.push(
+                                    '${AppRoutes.obligations}/${recent[i].tx.obligationId}',
+                                  )
+                                : null),
+                      onDelete: () => deleteTransactionWithUndo(
+                        context: context,
+                        ref: ref,
+                        detail: recent[i],
+                      ),
+                    ),
+                    if (i < recent.length - 1) const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -293,9 +500,21 @@ class DashboardScreen extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.switchBookTitle,
-                  style: Theme.of(ctx).textTheme.titleLarge,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      l10n.switchBookTitle,
+                      style: Theme.of(ctx).textTheme.titleLarge,
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        context.push(AppRoutes.books);
+                      },
+                      child: Text(l10n.manage),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -305,11 +524,9 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.lg),
                 for (final book in books) ...[
                   _BookOptionTile(
-                    key: Key('book_option_${book.bookType}'),
+                    key: Key('book_option_${book.bookType}_${book.name}'),
                     title: book.name,
-                    icon: book.bookType == 'business'
-                        ? Icons.storefront_rounded
-                        : Icons.person_rounded,
+                    icon: AppIconCatalog.iconFor(book.icon),
                     accent: Color(book.color),
                     selected: activeBook?.id == book.id,
                     activeBadge: l10n.bookActiveBadge,

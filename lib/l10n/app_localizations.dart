@@ -217,6 +217,18 @@ abstract class AppLocalizations {
   /// **'Recent Activity'**
   String get recentActivityTitle;
 
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// No description provided for @manage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get manage;
+
   /// No description provided for @emptyWalletsTitle.
   ///
   /// In en, this message translates to:
@@ -226,8 +238,14 @@ abstract class AppLocalizations {
   /// No description provided for @emptyWalletsBody.
   ///
   /// In en, this message translates to:
-  /// **'Your wallets (Cash, Bank, bKash, Nagad, Savings) will connect to local offline SQLite in Milestone 2 & 3.'**
+  /// **'Add your Cash, Bank, bKash, Nagad, or Savings wallet to start tracking accurate balances.'**
   String get emptyWalletsBody;
+
+  /// No description provided for @addWalletCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Wallet'**
+  String get addWalletCta;
 
   /// No description provided for @emptyTransactionsTitle.
   ///
@@ -238,7 +256,7 @@ abstract class AppLocalizations {
   /// No description provided for @emptyTransactionsBody.
   ///
   /// In en, this message translates to:
-  /// **'Tap the + button below to try the fast entry keypad. Full offline saving activates in Milestone 4.'**
+  /// **'Tap the + button below to log an expense, income, or transfer in under 10 seconds.'**
   String get emptyTransactionsBody;
 
   /// No description provided for @historyTitle.
@@ -250,19 +268,19 @@ abstract class AppLocalizations {
   /// No description provided for @historySearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search notes, categories, or person...'**
+  /// **'Search notes, categories, wallets, or person...'**
   String get historySearchHint;
 
   /// No description provided for @historyEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Your ledger is clean'**
+  /// **'No matching transactions'**
   String get historyEmptyTitle;
 
   /// No description provided for @historyEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Every income, expense, transfer, and Baki entry in this book will appear here grouped by date.'**
+  /// **'Add your first transaction or adjust your search and filter chips.'**
   String get historyEmptyBody;
 
   /// No description provided for @reportsTitle.
@@ -286,25 +304,25 @@ abstract class AppLocalizations {
   /// No description provided for @reportsEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No chart data yet'**
+  /// **'Reports unlock in Sprint B'**
   String get reportsEmptyTitle;
 
   /// No description provided for @reportsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Monthly cashflow bars and category spending charts will populate automatically once you record transactions.'**
+  /// **'Your real transactions are already saved in SQLite—monthly bar charts and category donuts connect in Milestone 6.'**
   String get reportsEmptyBody;
 
   /// No description provided for @budgetsEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No monthly budgets set'**
+  /// **'Monthly budgets unlock in Sprint B'**
   String get budgetsEmptyTitle;
 
   /// No description provided for @budgetsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Set monthly caps per expense category to track spending with 80% alerts and over-budget warnings.'**
+  /// **'Category spending caps with 80% alerts and over-budget warnings connect in Milestone 6.'**
   String get budgetsEmptyBody;
 
   /// No description provided for @moreTitle.
@@ -312,6 +330,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More'**
   String get moreTitle;
+
+  /// No description provided for @toolsSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get toolsSectionTitle;
 
   /// No description provided for @appearanceTitle.
   ///
@@ -358,8 +382,14 @@ abstract class AppLocalizations {
   /// No description provided for @quickAddTitle.
   ///
   /// In en, this message translates to:
-  /// **'Quick Entry'**
+  /// **'Add Transaction'**
   String get quickAddTitle;
+
+  /// No description provided for @editTxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Transaction'**
+  String get editTxTitle;
 
   /// No description provided for @modeExpense.
   ///
@@ -400,14 +430,248 @@ abstract class AppLocalizations {
   /// No description provided for @donePreviewButton.
   ///
   /// In en, this message translates to:
-  /// **'Done'**
+  /// **'Save'**
   String get donePreviewButton;
 
   /// No description provided for @keypadPreviewToast.
   ///
   /// In en, this message translates to:
-  /// **'Calculator keypad verified — full SQLite saving arrives in Milestone 4.'**
+  /// **'Saved'**
   String get keypadPreviewToast;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'UNDO'**
+  String get undo;
+
+  /// No description provided for @txDeletedUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted'**
+  String get txDeletedUndo;
+
+  /// No description provided for @batchDeletedUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked return + profit deleted'**
+  String get batchDeletedUndo;
+
+  /// No description provided for @onboardingWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Amar Hisab'**
+  String get onboardingWelcomeTitle;
+
+  /// No description provided for @onboardingWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Track daily cash, bank, bKash/Nagad, Business books, and Baki & Investments in under 10 seconds—100% offline on your phone.'**
+  String get onboardingWelcomeBody;
+
+  /// No description provided for @onboardingOfflineWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline-first reminder: No cloud copy is kept. Uninstalling the app deletes local data unless you export a backup first.'**
+  String get onboardingOfflineWarning;
+
+  /// No description provided for @onboardingCurrencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency & Format'**
+  String get onboardingCurrencyTitle;
+
+  /// No description provided for @onboardingCurrencySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your primary currency and number formatting. You can update these anytime in Settings.'**
+  String get onboardingCurrencySubtitle;
+
+  /// No description provided for @onboardingWalletsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Up Your First Wallets'**
+  String get onboardingWalletsTitle;
+
+  /// No description provided for @onboardingWalletsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter starting balances for your Personal book (leave 0 if unsure—you can edit anytime).'**
+  String get onboardingWalletsSubtitle;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onboardingBack;
+
+  /// No description provided for @onboardingFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Tracking'**
+  String get onboardingFinish;
+
+  /// No description provided for @booksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Books (Workspaces)'**
+  String get booksTitle;
+
+  /// No description provided for @addBook.
+  ///
+  /// In en, this message translates to:
+  /// **'New Book'**
+  String get addBook;
+
+  /// No description provided for @renameBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename Book'**
+  String get renameBook;
+
+  /// No description provided for @deleteBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Book'**
+  String get deleteBook;
+
+  /// No description provided for @accountsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts & Wallets'**
+  String get accountsTitle;
+
+  /// No description provided for @addAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Wallet'**
+  String get addAccount;
+
+  /// No description provided for @editAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Wallet'**
+  String get editAccount;
+
+  /// No description provided for @categoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categoriesTitle;
+
+  /// No description provided for @addCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Category'**
+  String get addCategory;
+
+  /// No description provided for @editCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Category'**
+  String get editCategory;
+
+  /// No description provided for @bakiInvestmentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Baki & Investments'**
+  String get bakiInvestmentsTitle;
+
+  /// No description provided for @addDeal.
+  ///
+  /// In en, this message translates to:
+  /// **'New Deal'**
+  String get addDeal;
+
+  /// No description provided for @kindBakiLent.
+  ///
+  /// In en, this message translates to:
+  /// **'Baki Lent'**
+  String get kindBakiLent;
+
+  /// No description provided for @kindBakiBorrowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Baki Borrowed'**
+  String get kindBakiBorrowed;
+
+  /// No description provided for @kindInvestmentGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment Given'**
+  String get kindInvestmentGiven;
+
+  /// No description provided for @kindCapitalTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Capital Taken'**
+  String get kindCapitalTaken;
+
+  /// No description provided for @recordProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Profit'**
+  String get recordProfit;
+
+  /// No description provided for @payProfitShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay Profit Share'**
+  String get payProfitShare;
+
+  /// No description provided for @topUpCapital.
+  ///
+  /// In en, this message translates to:
+  /// **'Top-Up'**
+  String get topUpCapital;
+
+  /// No description provided for @returnPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Return Principal'**
+  String get returnPrincipal;
+
+  /// No description provided for @recordLossWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Loss / Write-Off'**
+  String get recordLossWriteOff;
+
+  /// No description provided for @statusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'OPEN'**
+  String get statusOpen;
+
+  /// No description provided for @statusSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'SETTLED'**
+  String get statusSettled;
 }
 
 class _AppLocalizationsDelegate

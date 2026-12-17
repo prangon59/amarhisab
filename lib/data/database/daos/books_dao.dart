@@ -1,14 +1,18 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/errors/domain_exception.dart';
 import '../app_database.dart';
+import '../seed/database_seeder.dart';
 import '../tables/schema_tables.dart';
 
 part 'books_dao.g.dart';
 
-@DriftAccessor(tables: [Books, AppSettings])
+@DriftAccessor(tables: [Books, Categories, AppSettings])
 class BooksDao extends DatabaseAccessor<AppDatabase> with _$BooksDaoMixin {
   BooksDao(super.db);
+
+  static const _uuid = Uuid();
 
   Stream<List<BookRow>> watchActiveBooks() {
     return (select(books)
@@ -39,6 +43,52 @@ class BooksDao extends DatabaseAccessor<AppDatabase> with _$BooksDaoMixin {
       }
       await into(books).insert(book);
     });
+  }
+
+  /// Creates a custom book and seeds default categories tailored to [bookType].
+  Future<String> createBookWithDefaults({
+    required String name,
+    required String bookType,
+    required String icon,
+    required int color,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const DuplicateNameException('Book name cannot be empty.');
+    }
+    final id = _uuid.v4();
+    final now = DateTime.now().toUtc().toIso8601String();
+
+    await transaction(() async {
+      final existing = await getActiveBooks();
+      final lower = trimmed.toLowerCase();
+      if (existing.any((b) => b.name.trim().toLowerCase() == lower)) {
+        throw DuplicateNameException('A book named "$trimmed" already exists.');
+      }
+      await into(books).insert(
+        BooksCompanion.insert(
+          id: id,
+          name: trimmed,
+          bookType: bookType,
+          icon: icon,
+          color: color,
+          sortOrder: Value(existing.length),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await batch((b) {
+        b.insertAll(
+          categories,
+          DatabaseSeeder.defaultCategoriesForBook(
+            bookId: id,
+            bookType: bookType,
+            nowUtc: now,
+          ),
+        );
+      });
+    });
+    return id;
   }
 
   Future<void> renameBook(String bookId, String newName, String nowUtc) async {

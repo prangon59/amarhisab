@@ -74,31 +74,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentActivityTitle => 'Recent Activity';
 
   @override
+  String get seeAll => 'See all';
+
+  @override
+  String get manage => 'Manage';
+
+  @override
   String get emptyWalletsTitle => 'No wallets in this book yet';
 
   @override
   String get emptyWalletsBody =>
-      'Your wallets (Cash, Bank, bKash, Nagad, Savings) will connect to local offline SQLite in Milestone 2 & 3.';
+      'Add your Cash, Bank, bKash, Nagad, or Savings wallet to start tracking accurate balances.';
+
+  @override
+  String get addWalletCta => 'Add Wallet';
 
   @override
   String get emptyTransactionsTitle => 'No transactions yet';
 
   @override
   String get emptyTransactionsBody =>
-      'Tap the + button below to try the fast entry keypad. Full offline saving activates in Milestone 4.';
+      'Tap the + button below to log an expense, income, or transfer in under 10 seconds.';
 
   @override
   String get historyTitle => 'History';
 
   @override
-  String get historySearchHint => 'Search notes, categories, or person...';
+  String get historySearchHint =>
+      'Search notes, categories, wallets, or person...';
 
   @override
-  String get historyEmptyTitle => 'Your ledger is clean';
+  String get historyEmptyTitle => 'No matching transactions';
 
   @override
   String get historyEmptyBody =>
-      'Every income, expense, transfer, and Baki entry in this book will appear here grouped by date.';
+      'Add your first transaction or adjust your search and filter chips.';
 
   @override
   String get reportsTitle => 'Reports & Budgets';
@@ -110,21 +120,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabBudgets => 'Budgets';
 
   @override
-  String get reportsEmptyTitle => 'No chart data yet';
+  String get reportsEmptyTitle => 'Reports unlock in Sprint B';
 
   @override
   String get reportsEmptyBody =>
-      'Monthly cashflow bars and category spending charts will populate automatically once you record transactions.';
+      'Your real transactions are already saved in SQLite—monthly bar charts and category donuts connect in Milestone 6.';
 
   @override
-  String get budgetsEmptyTitle => 'No monthly budgets set';
+  String get budgetsEmptyTitle => 'Monthly budgets unlock in Sprint B';
 
   @override
   String get budgetsEmptyBody =>
-      'Set monthly caps per expense category to track spending with 80% alerts and over-budget warnings.';
+      'Category spending caps with 80% alerts and over-budget warnings connect in Milestone 6.';
 
   @override
   String get moreTitle => 'More';
+
+  @override
+  String get toolsSectionTitle => 'Manage';
 
   @override
   String get appearanceTitle => 'Appearance';
@@ -149,7 +162,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Zero accounts, zero cloud tracking, and zero internet permission. Your financial records stay strictly on your device.';
 
   @override
-  String get quickAddTitle => 'Quick Entry';
+  String get quickAddTitle => 'Add Transaction';
+
+  @override
+  String get editTxTitle => 'Edit Transaction';
 
   @override
   String get modeExpense => 'Expense';
@@ -171,9 +187,129 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearKey => 'C';
 
   @override
-  String get donePreviewButton => 'Done';
+  String get donePreviewButton => 'Save';
 
   @override
-  String get keypadPreviewToast =>
-      'Calculator keypad verified — full SQLite saving arrives in Milestone 4.';
+  String get keypadPreviewToast => 'Saved';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get undo => 'UNDO';
+
+  @override
+  String get txDeletedUndo => 'Transaction deleted';
+
+  @override
+  String get batchDeletedUndo => 'Linked return + profit deleted';
+
+  @override
+  String get onboardingWelcomeTitle => 'Welcome to Amar Hisab';
+
+  @override
+  String get onboardingWelcomeBody =>
+      'Track daily cash, bank, bKash/Nagad, Business books, and Baki & Investments in under 10 seconds—100% offline on your phone.';
+
+  @override
+  String get onboardingOfflineWarning =>
+      'Offline-first reminder: No cloud copy is kept. Uninstalling the app deletes local data unless you export a backup first.';
+
+  @override
+  String get onboardingCurrencyTitle => 'Currency & Format';
+
+  @override
+  String get onboardingCurrencySubtitle =>
+      'Choose your primary currency and number formatting. You can update these anytime in Settings.';
+
+  @override
+  String get onboardingWalletsTitle => 'Set Up Your First Wallets';
+
+  @override
+  String get onboardingWalletsSubtitle =>
+      'Enter starting balances for your Personal book (leave 0 if unsure—you can edit anytime).';
+
+  @override
+  String get onboardingNext => 'Continue';
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String get onboardingFinish => 'Start Tracking';
+
+  @override
+  String get booksTitle => 'Books (Workspaces)';
+
+  @override
+  String get addBook => 'New Book';
+
+  @override
+  String get renameBook => 'Rename Book';
+
+  @override
+  String get deleteBook => 'Delete Book';
+
+  @override
+  String get accountsTitle => 'Accounts & Wallets';
+
+  @override
+  String get addAccount => 'Add Wallet';
+
+  @override
+  String get editAccount => 'Edit Wallet';
+
+  @override
+  String get categoriesTitle => 'Categories';
+
+  @override
+  String get addCategory => 'Add Category';
+
+  @override
+  String get editCategory => 'Edit Category';
+
+  @override
+  String get bakiInvestmentsTitle => 'Baki & Investments';
+
+  @override
+  String get addDeal => 'New Deal';
+
+  @override
+  String get kindBakiLent => 'Baki Lent';
+
+  @override
+  String get kindBakiBorrowed => 'Baki Borrowed';
+
+  @override
+  String get kindInvestmentGiven => 'Investment Given';
+
+  @override
+  String get kindCapitalTaken => 'Capital Taken';
+
+  @override
+  String get recordProfit => 'Record Profit';
+
+  @override
+  String get payProfitShare => 'Pay Profit Share';
+
+  @override
+  String get topUpCapital => 'Top-Up';
+
+  @override
+  String get returnPrincipal => 'Return Principal';
+
+  @override
+  String get recordLossWriteOff => 'Record Loss / Write-Off';
+
+  @override
+  String get statusOpen => 'OPEN';
+
+  @override
+  String get statusSettled => 'SETTLED';
 }

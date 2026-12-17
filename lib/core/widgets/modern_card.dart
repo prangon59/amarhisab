@@ -28,11 +28,9 @@ class ModernCard extends StatelessWidget {
     final colors = context.colors;
     final radius = borderRadius ?? AppRadii.cardRadius;
 
-    final card = DecoratedBox(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: backgroundColor ?? colors.surface,
         borderRadius: radius,
-        border: Border.all(color: borderColor ?? colors.border),
         boxShadow: [
           BoxShadow(
             color: colors.cardShadowColor,
@@ -41,17 +39,20 @@ class ModernCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(padding: padding, child: child),
-    );
-
-    if (onTap == null) return card;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: card,
+      child: Material(
+        color: backgroundColor ?? colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: borderColor ?? colors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null
+            ? Padding(padding: padding, child: child)
+            : InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                child: Padding(padding: padding, child: child),
+              ),
       ),
     );
   }

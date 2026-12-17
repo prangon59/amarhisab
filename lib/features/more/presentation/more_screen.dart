@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers/app_shell_providers.dart';
+import '../../../app/router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/widgets/modern_card.dart';
@@ -17,7 +19,8 @@ class MoreScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final themeMode = ref.watch(themeModeProvider);
-    final books = ref.watch(activeBooksProvider).valueOrNull ?? const <BookRow>[];
+    final books =
+        ref.watch(activeBooksProvider).valueOrNull ?? const <BookRow>[];
     final activeBook = ref.watch(activeBookRowProvider);
     final settingsDao = ref.read(databaseProvider).settingsDao;
 
@@ -32,6 +35,56 @@ class MoreScreen extends ConsumerWidget {
         ),
         children: [
           Text(l10n.moreTitle, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: AppSpacing.lg),
+
+          // Primary Tools Hub
+          Text(
+            l10n.toolsSectionTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ModernCard(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Column(
+              children: [
+                _HubRow(
+                  icon: Icons.account_balance_wallet_rounded,
+                  color: colors.primary,
+                  bg: colors.primarySoft,
+                  title: l10n.accountsTitle,
+                  subtitle: 'Cash, Bank, bKash/Nagad, Savings',
+                  onTap: () => context.push(AppRoutes.accounts),
+                ),
+                const Divider(indent: 68),
+                _HubRow(
+                  icon: Icons.handshake_rounded,
+                  color: colors.income,
+                  bg: colors.incomeSoft,
+                  title: l10n.bakiInvestmentsTitle,
+                  subtitle: 'Loans, profit-sharing & pooled capital',
+                  onTap: () => context.push(AppRoutes.obligations),
+                ),
+                const Divider(indent: 68),
+                _HubRow(
+                  icon: Icons.category_rounded,
+                  color: colors.warning,
+                  bg: colors.warningSoft,
+                  title: l10n.categoriesTitle,
+                  subtitle: 'Default & custom income/expense tags',
+                  onTap: () => context.push(AppRoutes.categories),
+                ),
+                const Divider(indent: 68),
+                _HubRow(
+                  icon: Icons.layers_rounded,
+                  color: colors.liability,
+                  bg: colors.liabilitySoft,
+                  title: l10n.booksTitle,
+                  subtitle: 'Personal, Business & custom workspaces',
+                  onTap: () => context.push(AppRoutes.books),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
 
           // Live SQLite-persisted Appearance Switcher
@@ -78,7 +131,7 @@ class MoreScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Active Book Workspace Switcher (live from SQLite)
+          // Active Book Workspace Switcher
           if (books.isNotEmpty) ...[
             ModernCard(
               child: Column(
@@ -148,6 +201,44 @@ class MoreScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _HubRow extends StatelessWidget {
+  const _HubRow({
+    required this.icon,
+    required this.color,
+    required this.bg,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color bg;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: onTap,
+      minVerticalPadding: 10,
+      leading: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: AppRadii.iconRadius,
+        ),
+        child: Icon(icon, color: color, size: 22),
+      ),
+      title: Text(title, style: Theme.of(context).textTheme.bodyLarge),
+      subtitle: Text(subtitle, style: Theme.of(context).textTheme.labelMedium),
+      trailing: const Icon(Icons.chevron_right_rounded),
     );
   }
 }

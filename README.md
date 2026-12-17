@@ -67,15 +67,14 @@
 
 ## Clone & Install
 
-> *Milestone 1 will scaffold the Flutter app files. Once scaffolded, run:*
-
 ```powershell
-git clone <your-github-repo-url>
-cd "Software Development lab"
+git clone https://github.com/prangon59/amarhisab.git
+cd amarhisab
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
 flutter gen-l10n
 ```
+
+> *Note: Starting in Milestone 2 (Drift SQLite), also run `dart run build_runner build --delete-conflicting-outputs`.*
 
 ---
 
@@ -88,7 +87,12 @@ flutter gen-l10n
 4. Verify detection and launch:
    ```powershell
    flutter devices
-   flutter run
+   flutter run -t lib/main.dart
+   ```
+   Or build and install the debug APK directly:
+   ```powershell
+   flutter build apk --debug -t lib/main.dart --target-platform android-arm64
+   adb install -r build/app/outputs/flutter-apk/app-debug.apk
    ```
 
 ### Android Emulator
@@ -154,5 +158,7 @@ Output APK: `build/app/outputs/flutter-apk/app-release.apk`
 
 - **Low disk space on `C:` drive during Android/Flutter setup:** Place Flutter (`D:\dev\flutter`), Android SDK (`D:\dev\Android\Sdk`), `PUB_CACHE` (`D:\dev\pub-cache`), and `GRADLE_USER_HOME` (`D:\dev\.gradle`) on `D:\` to avoid filling `C:\`.
 - **`flutter devices` doesn't show Samsung Galaxy S9+:** Install Samsung Android USB Driver, use a data-capable USB cable (not charge-only), set USB mode to *File Transfer (MTP)*, and accept the RSA debugging prompt on the phone.
+- **Windows path with spaces (`Error when reading '/main.dart'`):** Always pass `-t lib/main.dart` when running `flutter run` or `flutter build apk` inside a folder containing spaces (e.g., `Software Development lab`).
+- **Gradle `Network is unreachable` / IPv6 download error:** Set `$env:JAVA_TOOL_OPTIONS='-Djava.net.preferIPv4Stack=true'` before running Gradle/Flutter Android builds.
 - **Drift generated files missing:** Run `dart run build_runner build --delete-conflicting-outputs`.
 - **Android licenses not accepted:** Run `flutter doctor --android-licenses`.

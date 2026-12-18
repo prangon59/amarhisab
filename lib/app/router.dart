@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/database/database_providers.dart';
 import '../features/accounts/presentation/accounts_screen.dart';
+import '../features/backup/presentation/backup_screen.dart';
 import '../features/books/presentation/books_screen.dart';
 import '../features/categories/presentation/categories_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
@@ -11,7 +13,9 @@ import '../features/more/presentation/more_screen.dart';
 import '../features/obligations/presentation/obligation_detail_screen.dart';
 import '../features/obligations/presentation/obligations_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
+import '../features/recurring/presentation/recurring_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
 import 'shell/main_shell_screen.dart';
 
 abstract final class AppRoutes {
@@ -24,16 +28,30 @@ abstract final class AppRoutes {
   static const String categories = '/categories';
   static const String books = '/books';
   static const String obligations = '/obligations';
+  static const String recurring = '/recurring';
+  static const String backup = '/backup';
+  static const String settings = '/settings';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final onboarded =
-      ref.watch(preferencesProvider).valueOrNull?.onboardingCompleted;
+  final onboardingNotifier = ValueNotifier<bool?>(
+    ref.read(preferencesProvider).valueOrNull?.onboardingCompleted,
+  );
+  ref.listen<bool?>(
+    preferencesProvider.select((v) => v.valueOrNull?.onboardingCompleted),
+    (prev, next) {
+      if (onboardingNotifier.value != next) {
+        onboardingNotifier.value = next;
+      }
+    },
+  );
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: AppRoutes.dashboard,
+    refreshListenable: onboardingNotifier,
     redirect: (context, state) {
-      if (onboarded == null) return null; // wait until preferences load
+      final onboarded = onboardingNotifier.value;
+      if (onboarded == null) return null;
       final atOnboarding = state.matchedLocation == AppRoutes.onboarding;
       if (!onboarded && !atOnboarding) return AppRoutes.onboarding;
       if (onboarded && atOnboarding) return AppRoutes.dashboard;
@@ -105,6 +123,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           obligationId: state.pathParameters['id']!,
         ),
       ),
+      GoRoute(
+        path: AppRoutes.recurring,
+        builder: (context, state) => const RecurringScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.backup,
+        builder: (context, state) => const BackupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
     ],
   );
+  ref.onDispose(() {
+    router.dispose();
+    onboardingNotifier.dispose();
+  });
+  return router;
 });

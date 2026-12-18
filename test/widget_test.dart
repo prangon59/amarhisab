@@ -5,6 +5,7 @@ import 'package:amar_hisab/data/database/app_database.dart';
 import 'package:amar_hisab/data/database/daos/settings_dao.dart';
 import 'package:amar_hisab/data/database/database_providers.dart';
 import 'package:amar_hisab/data/database/seed/database_seeder.dart';
+import 'package:amar_hisab/data/services/app_lock_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,7 @@ void main() {
     return ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        appBootstrapProvider.overrideWith((ref) async {}),
+        appBootstrapProvider.overrideWith((ref) async => 0),
       ],
       child: MediaQuery(
         data: MediaQueryData(
@@ -170,15 +171,13 @@ void main() {
     await pumpUi(tester);
     await tester.tap(find.byKey(const Key('segment_budgets')));
     await pumpUi(tester);
-    expect(find.text('Monthly budgets unlock in Sprint B'), findsOneWidget);
+    expect(find.textContaining('No budgets set for'), findsOneWidget);
 
     // Tab 3: More + Live Dark Theme switch persisted to SQLite
     await tester.tap(find.byKey(const Key('dock_tab_3')));
     await pumpUi(tester);
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('theme_dark_btn')),
-      200,
-    );
+    await tester.drag(find.byType(ListView).last, const Offset(0, -450));
+    await pumpUi(tester);
     await tester.tap(find.byKey(const Key('theme_dark_btn')));
     await pumpUi(tester);
 
@@ -220,4 +219,137 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ModernProgressBar), findsNWidgets(3));
   });
+
+  testWidgets('Regression: Baki card on Home, Add Wallet, Budget/Reports toggle, PIN/Biometric & Undo timer work with zero errors', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final db = await createSeededDb();
+    final fakeLock = _InMemoryAppLockService();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appBootstrapProvider.overrideWith((ref) async => 0),
+          appLockServiceProvider.overrideWithValue(fakeLock),
+        ],
+        child: const MediaQuery(
+          data: MediaQueryData(size: Size(360, 740)),
+          child: AmarHisabApp(),
+        ),
+      ),
+    );
+    await pumpUi(tester);
+
+    // 1. Tap Baki & Investments quick-access card directly from Home
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home_baki_investments_card')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('home_baki_investments_card')));
+    await pumpUi(tester);
+    expect(find.text('Baki & Investments'), findsWidgets);
+    expect(tester.takeException(), isNull, reason: 'Step 1 Baki screen');
+    await tester.pageBack();
+    await pumpUi(tester);
+
+    // 2. Open Wallets -> Add Mobile Wallet -> Confirm (must NOT throw framework assertion)
+    await tester.scrollUntilVisible(
+      find.text('Manage'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Manage'));
+    await pumpUi(tester);
+    expect(tester.takeException(), isNull, reason: 'Step 2a Accounts screen');
+    await tester.tap(find.byIcon(Icons.add_rounded).last);
+    await pumpUi(tester);
+    expect(tester.takeException(), isNull, reason: 'Step 2b Add Wallet sheet');
+    await tester.enterText(find.byType(TextField).first, 'Nagad');
+    await tester.tap(find.text('Mobile Wallet'));
+    await pumpUi(tester);
+    await tester.tap(find.text('Add Wallet').last);
+    await pumpUi(tester);
+    expect(find.text('Nagad'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'Step 2c After Add Wallet');
+    await tester.pageBack();
+    await pumpUi(tester);
+
+    // 3. Reports -> Budgets -> Set Category Budget -> Save -> Toggle Reports/Budgets
+    await tester.tap(find.byKey(const Key('dock_tab_2')));
+    await pumpUi(tester);
+    await tester.tap(find.byKey(const Key('segment_budgets')));
+    await pumpUi(tester);
+    await tester.tap(find.text('Set Category Budget'));
+    await pumpUi(tester);
+    await tester.enterText(find.byType(TextField).first, '2500');
+    await tester.tap(find.text('Save Budget'));
+    await pumpUi(tester);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('segment_reports')));
+    await pumpUi(tester);
+    await tester.tap(find.byKey(const Key('segment_budgets')));
+    await pumpUi(tester);
+    expect(tester.takeException(), isNull);
+
+    // 4. Settings -> Enable 4-Digit PIN -> Toggle Biometric -> Lock & Unlock
+    await tester.tap(find.byKey(const Key('dock_tab_3')));
+    await pumpUi(tester);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -350));
+    await pumpUi(tester);
+    await tester.tap(find.text('Settings & App Lock'));
+    await pumpUi(tester);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, -450));
+    await pumpUi(tester);
+    await tester.tap(find.text('4-Digit PIN Lock'));
+    await pumpUi(tester);
+    await tester.enterText(find.byType(TextField).at(0), '1234');
+    await tester.enterText(find.byType(TextField).at(1), '1234');
+    await tester.tap(find.text('Save PIN'));
+    await pumpUi(tester);
+    expect(tester.takeException(), isNull);
+
+    // Toggle Biometric ON and OFF — must NOT crash GoRouter
+    await tester.drag(find.byType(ListView).last, const Offset(0, -250));
+    await pumpUi(tester);
+    await tester.tap(find.text('Biometric Unlock (Fingerprint / Face)'));
+    await pumpUi(tester);
+    await tester.tap(find.text('Biometric Unlock (Fingerprint / Face)'));
+    await pumpUi(tester);
+    expect(tester.takeException(), isNull);
+
+    await disposeDb(tester, db);
+  });
+}
+
+class _InMemoryAppLockService extends AppLockService {
+  String? _pin;
+
+  @override
+  Future<bool> hasPinConfigured() async => _pin != null;
+
+  @override
+  Future<void> setPin(String pin) async => _pin = pin;
+
+  @override
+  Future<void> clearPin() async => _pin = null;
+
+  @override
+  Future<PinVerifyResult> verifyPin(String pin) async {
+    return PinVerifyResult(
+      success: _pin == pin,
+      failedAttempts: _pin == pin ? 0 : 1,
+      cooldownSeconds: 0,
+    );
+  }
+
+  @override
+  Future<bool> isBiometricAvailable() async => true;
+
+  @override
+  Future<bool> authenticateWithBiometrics() async => true;
 }

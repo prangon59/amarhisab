@@ -7,6 +7,7 @@ import '../../../core/constants/app_catalog.dart';
 import '../../../core/errors/domain_exception.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/primary_gradient_button.dart';
+import '../../../core/widgets/text_controller_scope.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/database_providers.dart';
 import '../../../l10n/app_localizations.dart';
@@ -271,7 +272,6 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     required String bookId,
     CategoryRow? existing,
   }) async {
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
     var iconKey = existing?.icon ?? AppIconCatalog.categoryPickerKeys.first;
     var color = existing?.color ?? AppPaletteCatalog.accentColors.first;
 
@@ -279,132 +279,141 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.xl,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  existing == null ? 'Add Category' : 'Edit Category',
-                  style: Theme.of(ctx).textTheme.titleLarge,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: nameCtrl,
-                  autofocus: existing == null,
-                  decoration: const InputDecoration(
-                    labelText: 'Category Name',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text('Color', style: Theme.of(ctx).textTheme.labelLarge),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
+      builder: (ctx) => TextControllerScope(
+        initialTexts: [existing?.name ?? ''],
+        builder: (ctx, ctrls) {
+          final nameCtrl = ctrls[0];
+          return StatefulBuilder(
+            builder: (ctx, setModalState) => Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.xl,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final c in AppPaletteCatalog.accentColors)
-                      GestureDetector(
-                        onTap: () => setModalState(() => color = c),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: Color(c),
-                            shape: BoxShape.circle,
-                            border: color == c
-                                ? Border.all(
-                                    color: Theme.of(ctx).colorScheme.onSurface,
-                                    width: 3,
-                                  )
-                                : null,
-                          ),
-                        ),
+                    Text(
+                      existing == null ? 'Add Category' : 'Edit Category',
+                      style: Theme.of(ctx).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextField(
+                      controller: nameCtrl,
+                      autofocus: existing == null,
+                      decoration: const InputDecoration(
+                        labelText: 'Category Name',
                       ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Color', style: Theme.of(ctx).textTheme.labelLarge),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final c in AppPaletteCatalog.accentColors)
+                          GestureDetector(
+                            onTap: () => setModalState(() => color = c),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: Color(c),
+                                shape: BoxShape.circle,
+                                border: color == c
+                                    ? Border.all(
+                                        color: Theme.of(ctx)
+                                            .colorScheme
+                                            .onSurface,
+                                        width: 3,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Icon', style: Theme.of(ctx).textTheme.labelLarge),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final key in AppIconCatalog.categoryPickerKeys)
+                          GestureDetector(
+                            onTap: () => setModalState(() => iconKey = key),
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: iconKey == key
+                                    ? Color(color).withValues(alpha: 0.2)
+                                    : Theme.of(ctx)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                borderRadius: AppRadii.iconRadius,
+                                border: iconKey == key
+                                    ? Border.all(color: Color(color), width: 2)
+                                    : null,
+                              ),
+                              child: Icon(
+                                AppIconCatalog.iconFor(key),
+                                color: iconKey == key
+                                    ? Color(color)
+                                    : Theme.of(ctx)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    PrimaryGradientButton(
+                      label: existing == null ? 'Create Category' : 'Save Changes',
+                      onPressed: () async {
+                        try {
+                          final dao = ref.read(databaseProvider).categoriesDao;
+                          if (existing == null) {
+                            await dao.createCategory(
+                              bookId: bookId,
+                              name: nameCtrl.text,
+                              type: _type,
+                              icon: iconKey,
+                              color: color,
+                            );
+                          } else {
+                            await dao.updateCategory(
+                              categoryId: existing.id,
+                              name: nameCtrl.text,
+                              icon: iconKey,
+                              color: color,
+                            );
+                          }
+                          if (ctx.mounted) Navigator.of(ctx).pop();
+                        } on DomainException catch (e) {
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(content: Text(e.message)),
+                            );
+                          }
+                        }
+                      },
+                    ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Text('Icon', style: Theme.of(ctx).textTheme.labelLarge),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final key in AppIconCatalog.categoryPickerKeys)
-                      GestureDetector(
-                        onTap: () => setModalState(() => iconKey = key),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: iconKey == key
-                                ? Color(color).withValues(alpha: 0.2)
-                                : Theme.of(ctx)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                            borderRadius: AppRadii.iconRadius,
-                            border: iconKey == key
-                                ? Border.all(color: Color(color), width: 2)
-                                : null,
-                          ),
-                          child: Icon(
-                            AppIconCatalog.iconFor(key),
-                            color: iconKey == key
-                                ? Color(color)
-                                : Theme.of(ctx).colorScheme.onSurfaceVariant,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                PrimaryGradientButton(
-                  label: existing == null ? 'Create Category' : 'Save Changes',
-                  onPressed: () async {
-                    try {
-                      final dao = ref.read(databaseProvider).categoriesDao;
-                      if (existing == null) {
-                        await dao.createCategory(
-                          bookId: bookId,
-                          name: nameCtrl.text,
-                          type: _type,
-                          icon: iconKey,
-                          color: color,
-                        );
-                      } else {
-                        await dao.updateCategory(
-                          categoryId: existing.id,
-                          name: nameCtrl.text,
-                          icon: iconKey,
-                          color: color,
-                        );
-                      }
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                    } on DomainException catch (e) {
-                      if (ctx.mounted) {
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                          SnackBar(content: Text(e.message)),
-                        );
-                      }
-                    }
-                  },
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
-    nameCtrl.dispose();
   }
 }
 

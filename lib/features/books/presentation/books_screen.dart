@@ -7,6 +7,7 @@ import '../../../core/constants/app_catalog.dart';
 import '../../../core/errors/domain_exception.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/primary_gradient_button.dart';
+import '../../../core/widgets/text_controller_scope.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/database_providers.dart';
 import '../../../l10n/app_localizations.dart';
@@ -127,7 +128,6 @@ class BooksScreen extends ConsumerWidget {
   }
 
   Future<void> _showCreateSheet(BuildContext context, WidgetRef ref) async {
-    final nameCtrl = TextEditingController();
     var bookType = 'personal';
     var color = AppPaletteCatalog.accentColors[0];
 
@@ -136,116 +136,122 @@ class BooksScreen extends ConsumerWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.xl,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Create New Book',
-                      style: Theme.of(ctx).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextField(
-                      controller: nameCtrl,
-                      autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Book Name (e.g. Family, Side Shop)',
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Default Category Template',
-                      style: Theme.of(ctx).textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
+        return TextControllerScope(
+          initialTexts: const [''],
+          builder: (ctx, ctrls) {
+            final nameCtrl = ctrls[0];
+            return StatefulBuilder(
+              builder: (ctx, setModalState) {
+                return Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    0,
+                    AppSpacing.lg,
+                    MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.xl,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ChoiceChip(
-                          label: const Text('Personal Template'),
-                          selected: bookType == 'personal',
-                          onSelected: (_) =>
-                              setModalState(() => bookType = 'personal'),
+                        Text(
+                          'Create New Book',
+                          style: Theme.of(ctx).textTheme.titleLarge,
                         ),
-                        ChoiceChip(
-                          label: const Text('Business Template'),
-                          selected: bookType == 'business',
-                          onSelected: (_) =>
-                              setModalState(() => bookType = 'business'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final c in AppPaletteCatalog.accentColors)
-                          GestureDetector(
-                            onTap: () => setModalState(() => color = c),
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: Color(c),
-                                shape: BoxShape.circle,
-                                border: color == c
-                                    ? Border.all(
-                                        color: Theme.of(ctx)
-                                            .colorScheme
-                                            .onSurface,
-                                        width: 3,
-                                      )
-                                    : null,
-                              ),
-                            ),
+                        const SizedBox(height: AppSpacing.md),
+                        TextField(
+                          controller: nameCtrl,
+                          autofocus: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Book Name (e.g. Family, Side Shop)',
                           ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          'Default Category Template',
+                          style: Theme.of(ctx).textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          children: [
+                            ChoiceChip(
+                              label: const Text('Personal Template'),
+                              selected: bookType == 'personal',
+                              onSelected: (_) =>
+                                  setModalState(() => bookType = 'personal'),
+                            ),
+                            ChoiceChip(
+                              label: const Text('Business Template'),
+                              selected: bookType == 'business',
+                              onSelected: (_) =>
+                                  setModalState(() => bookType = 'business'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (final c in AppPaletteCatalog.accentColors)
+                              GestureDetector(
+                                onTap: () => setModalState(() => color = c),
+                                child: Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color: Color(c),
+                                    shape: BoxShape.circle,
+                                    border: color == c
+                                        ? Border.all(
+                                            color: Theme.of(ctx)
+                                                .colorScheme
+                                                .onSurface,
+                                            width: 3,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        PrimaryGradientButton(
+                          label: 'Create Book',
+                          onPressed: () async {
+                            try {
+                              final db = ref.read(databaseProvider);
+                              final id =
+                                  await db.booksDao.createBookWithDefaults(
+                                name: nameCtrl.text,
+                                bookType: bookType,
+                                icon: bookType == 'business'
+                                    ? 'storefront'
+                                    : 'person',
+                                color: color,
+                              );
+                              await db.settingsDao.setActiveBookId(id);
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                            } on DomainException catch (e) {
+                              if (ctx.mounted) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  SnackBar(content: Text(e.message)),
+                                );
+                              }
+                            }
+                          },
+                        ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    PrimaryGradientButton(
-                      label: 'Create Book',
-                      onPressed: () async {
-                        try {
-                          final db = ref.read(databaseProvider);
-                          final id = await db.booksDao.createBookWithDefaults(
-                            name: nameCtrl.text,
-                            bookType: bookType,
-                            icon: bookType == 'business'
-                                ? 'storefront'
-                                : 'person',
-                            color: color,
-                          );
-                          await db.settingsDao.setActiveBookId(id);
-                          if (ctx.mounted) Navigator.of(ctx).pop();
-                        } on DomainException catch (e) {
-                          if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              SnackBar(content: Text(e.message)),
-                            );
-                          }
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             );
           },
         );
       },
     );
-    nameCtrl.dispose();
   }
 
   Future<void> _showRenameDialog(
@@ -253,44 +259,48 @@ class BooksScreen extends ConsumerWidget {
     WidgetRef ref,
     BookRow book,
   ) async {
-    final ctrl = TextEditingController(text: book.name);
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Rename Book'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'New Book Name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              try {
-                await ref.read(databaseProvider).booksDao.renameBook(
-                  book.id,
-                  ctrl.text,
-                  DateTime.now().toUtc().toIso8601String(),
-                );
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              } on DomainException catch (e) {
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text(e.message)),
-                  );
-                }
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (ctx) => TextControllerScope(
+        initialTexts: [book.name],
+        builder: (ctx, ctrls) {
+          final ctrl = ctrls[0];
+          return AlertDialog(
+            title: const Text('Rename Book'),
+            content: TextField(
+              controller: ctrl,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'New Book Name'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  try {
+                    await ref.read(databaseProvider).booksDao.renameBook(
+                      book.id,
+                      ctrl.text,
+                      DateTime.now().toUtc().toIso8601String(),
+                    );
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                  } on DomainException catch (e) {
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(content: Text(e.message)),
+                      );
+                    }
+                  }
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
       ),
     );
-    ctrl.dispose();
   }
 
   Future<void> _confirmDelete(

@@ -10,6 +10,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/primary_gradient_button.dart';
+import '../../../core/widgets/text_controller_scope.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/daos/ledger_dao.dart';
 import '../../../data/database/daos/settings_dao.dart';
@@ -234,166 +235,170 @@ Future<void> showAccountEditorSheet(
 }) async {
   final prefs =
       ref.read(preferencesProvider).valueOrNull ?? const AppPreferences();
-  final nameCtrl = TextEditingController(text: existing?.name ?? '');
-  final balCtrl = TextEditingController(
-    text: existing != null
-        ? MoneyFormatter.formatPlain(
-            existing.openingBalanceMinor,
-            decimalDigits: prefs.decimalDigits,
-          )
-        : '0',
-  );
+  final initialBal = existing != null
+      ? MoneyFormatter.formatPlain(
+          existing.openingBalanceMinor,
+          decimalDigits: prefs.decimalDigits,
+        )
+      : '0';
   var type = existing?.type ?? 'cash';
   var color = existing?.color ?? AppPaletteCatalog.accentColors[0];
 
   await showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (ctx) {
-      return StatefulBuilder(
-        builder: (ctx, setModalState) {
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.xl,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    existing == null ? 'Add Wallet' : 'Edit Wallet',
-                    style: Theme.of(ctx).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: nameCtrl,
-                    autofocus: existing == null,
-                    decoration: const InputDecoration(
-                      labelText: 'Wallet Name (e.g. Cash, bKash, City Bank)',
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text('Type', style: Theme.of(ctx).textTheme.labelLarge),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
+      return TextControllerScope(
+        initialTexts: [existing?.name ?? '', initialBal],
+        builder: (ctx, ctrls) {
+          final nameCtrl = ctrls[0];
+          final balCtrl = ctrls[1];
+          return StatefulBuilder(
+            builder: (ctx, setModalState) {
+              return Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.xl,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final entry in const [
-                        ('cash', 'Cash'),
-                        ('mobile_wallet', 'Mobile Wallet'),
-                        ('bank', 'Bank'),
-                        ('savings', 'Savings'),
-                      ])
-                        ChoiceChip(
-                          label: Text(entry.$2),
-                          selected: type == entry.$1,
-                          onSelected: (_) =>
-                              setModalState(() => type = entry.$1),
+                      Text(
+                        existing == null ? 'Add Wallet' : 'Edit Wallet',
+                        style: Theme.of(ctx).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextField(
+                        controller: nameCtrl,
+                        autofocus: existing == null,
+                        decoration: const InputDecoration(
+                          labelText: 'Wallet Name (e.g. Cash, bKash, City Bank)',
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  TextField(
-                    controller: balCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: true,
-                    ),
-                    decoration: InputDecoration(
-                      prefixText: '${prefs.currencySymbol} ',
-                      labelText: 'Opening Balance',
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final c in AppPaletteCatalog.accentColors)
-                        GestureDetector(
-                          onTap: () => setModalState(() => color = c),
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: Color(c),
-                              shape: BoxShape.circle,
-                              border: color == c
-                                  ? Border.all(
-                                      color:
-                                          Theme.of(ctx).colorScheme.onSurface,
-                                      width: 3,
-                                    )
-                                  : null,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text('Type', style: Theme.of(ctx).textTheme.labelLarge),
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          for (final entry in const [
+                            ('cash', 'Cash'),
+                            ('mobile_wallet', 'Mobile Wallet'),
+                            ('bank', 'Bank'),
+                            ('savings', 'Savings'),
+                          ])
+                            ChoiceChip(
+                              label: Text(entry.$2),
+                              selected: type == entry.$1,
+                              onSelected: (_) =>
+                                  setModalState(() => type = entry.$1),
                             ),
-                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextField(
+                        controller: balCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                          signed: true,
                         ),
+                        decoration: InputDecoration(
+                          prefixText: '${prefs.currencySymbol} ',
+                          labelText: 'Opening Balance',
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          for (final c in AppPaletteCatalog.accentColors)
+                            GestureDetector(
+                              onTap: () => setModalState(() => color = c),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: Color(c),
+                                  shape: BoxShape.circle,
+                                  border: color == c
+                                      ? Border.all(
+                                          color: Theme.of(ctx)
+                                              .colorScheme
+                                              .onSurface,
+                                          width: 3,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      PrimaryGradientButton(
+                        label: existing == null ? 'Add Wallet' : 'Save Changes',
+                        onPressed: () async {
+                          try {
+                            final raw = balCtrl.text.trim();
+                            final openingMinor = raw.isEmpty
+                                ? 0
+                                : MoneyFormatter.parseToMinor(
+                                    raw,
+                                    decimalDigits: prefs.decimalDigits,
+                                    allowZero: true,
+                                    allowNegative: true,
+                                  );
+                            final iconKey = switch (type) {
+                              'bank' => 'account_balance',
+                              'mobile_wallet' => 'smartphone',
+                              'savings' => 'savings',
+                              _ => 'payments',
+                            };
+                            final dao = ref.read(databaseProvider).accountsDao;
+                            if (existing == null) {
+                              await dao.createAccount(
+                                bookId: bookId,
+                                name: nameCtrl.text,
+                                type: type,
+                                openingBalanceMinor: openingMinor,
+                                icon: iconKey,
+                                color: color,
+                              );
+                            } else {
+                              await dao.updateAccount(
+                                accountId: existing.id,
+                                name: nameCtrl.text,
+                                type: type,
+                                openingBalanceMinor: openingMinor,
+                                icon: iconKey,
+                                color: color,
+                              );
+                            }
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                          } on DomainException catch (e) {
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(content: Text(e.message)),
+                              );
+                            }
+                          }
+                        },
+                      ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  PrimaryGradientButton(
-                    label: existing == null ? 'Add Wallet' : 'Save Changes',
-                    onPressed: () async {
-                      try {
-                        final raw = balCtrl.text.trim();
-                        final openingMinor = raw.isEmpty
-                            ? 0
-                            : MoneyFormatter.parseToMinor(
-                                raw,
-                                decimalDigits: prefs.decimalDigits,
-                                allowZero: true,
-                                allowNegative: true,
-                              );
-                        final iconKey = switch (type) {
-                          'bank' => 'account_balance',
-                          'mobile_wallet' => 'smartphone',
-                          'savings' => 'savings',
-                          _ => 'payments',
-                        };
-                        final dao = ref.read(databaseProvider).accountsDao;
-                        if (existing == null) {
-                          await dao.createAccount(
-                            bookId: bookId,
-                            name: nameCtrl.text,
-                            type: type,
-                            openingBalanceMinor: openingMinor,
-                            icon: iconKey,
-                            color: color,
-                          );
-                        } else {
-                          await dao.updateAccount(
-                            accountId: existing.id,
-                            name: nameCtrl.text,
-                            type: type,
-                            openingBalanceMinor: openingMinor,
-                            icon: iconKey,
-                            color: color,
-                          );
-                        }
-                        if (ctx.mounted) Navigator.of(ctx).pop();
-                      } on DomainException catch (e) {
-                        if (ctx.mounted) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            SnackBar(content: Text(e.message)),
-                          );
-                        }
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           );
         },
       );
     },
   );
-  nameCtrl.dispose();
-  balCtrl.dispose();
 }

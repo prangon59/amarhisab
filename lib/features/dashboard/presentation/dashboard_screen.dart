@@ -10,7 +10,9 @@ import '../../../core/constants/app_catalog.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/mesh_hero_card.dart';
 import '../../../core/widgets/modern_card.dart';
+import '../../../core/widgets/modern_progress_bar.dart';
 import '../../../data/database/app_database.dart';
+import '../../../data/database/daos/budgets_dao.dart';
 import '../../../data/database/daos/ledger_dao.dart';
 import '../../../data/database/daos/settings_dao.dart';
 import '../../../data/database/daos/transactions_dao.dart';
@@ -40,6 +42,13 @@ class DashboardScreen extends ConsumerWidget {
     final recent =
         ref.watch(recentTransactionsProvider).valueOrNull ??
         const <TransactionDetail>[];
+    final budgetAlerts =
+        (ref.watch(currentPeriodBudgetsProvider).valueOrNull ??
+                const <BudgetProgress>[])
+            .where((b) => b.isWarning || b.isExceeded)
+            .toList();
+    final showBackupBanner =
+        ref.watch(shouldShowBackupReminderProvider).valueOrNull ?? false;
 
     final bookLabel = activeBook?.name ?? l10n.bookPersonal;
     final bookDotColor =
@@ -198,65 +207,90 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                FrostedGlassContainer(
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              l10n.trueNetWorth,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            netWorthFormatted,
-                            key: const Key('hero_net_worth_value'),
-                            style: Theme.of(context).textTheme.labelLarge
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontFeatures: AppTypography.tabularFeatures,
-                                ),
-                          ),
-                        ],
-                      ),
-                      if (overview.hasObligationDelta) ...[
-                        const SizedBox(height: 6),
+                InkWell(
+                  borderRadius: AppRadii.controlRadius,
+                  onTap: () => context.push(AppRoutes.obligations),
+                  child: FrostedGlassContainer(
+                    child: Column(
+                      children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Flexible(
-                              child: Text(
-                                'Out ${prefs.formatMoney(overview.externalAssetsMinor, showPlus: true, maskIfHidden: true)}',
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(
-                                      color: Colors.white.withValues(alpha: 0.82),
-                                      fontFeatures: AppTypography.tabularFeatures,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      l10n.trueNetWorth,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.9),
+                                          ),
                                     ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 16,
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
-                            Flexible(
-                              child: Text(
-                                'Held ${prefs.formatMoney(-overview.liabilitiesMinor, maskIfHidden: true)}',
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(
-                                      color: Colors.white.withValues(alpha: 0.82),
-                                      fontFeatures: AppTypography.tabularFeatures,
-                                    ),
-                              ),
+                            Text(
+                              netWorthFormatted,
+                              key: const Key('hero_net_worth_value'),
+                              style: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontFeatures: AppTypography.tabularFeatures,
+                                  ),
                             ),
                           ],
                         ),
+                        if (overview.hasObligationDelta) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'Out ${prefs.formatMoney(overview.externalAssetsMinor, showPlus: true, maskIfHidden: true)}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.82),
+                                        fontFeatures:
+                                            AppTypography.tabularFeatures,
+                                      ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Flexible(
+                                child: Text(
+                                  'Held ${prefs.formatMoney(-overview.liabilitiesMinor, maskIfHidden: true)}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.82),
+                                        fontFeatures:
+                                            AppTypography.tabularFeatures,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ],
@@ -272,7 +306,7 @@ class DashboardScreen extends ConsumerWidget {
                   icon: Icons.arrow_downward_rounded,
                   iconColor: colors.income,
                   iconBg: colors.incomeSoft,
-                  label: '${l10n.monthlyIncome} (${l10n.thisMonth})',
+                  label: 'This Month In',
                   amount: incomeFormatted,
                   amountColor: colors.income,
                 ),
@@ -283,7 +317,7 @@ class DashboardScreen extends ConsumerWidget {
                   icon: Icons.arrow_upward_rounded,
                   iconColor: colors.expense,
                   iconBg: colors.expenseSoft,
-                  label: '${l10n.monthlyExpense} (${l10n.thisMonth})',
+                  label: 'This Month Out',
                   amount: expenseFormatted,
                   amountColor: colors.expense,
                 ),
@@ -414,6 +448,261 @@ class DashboardScreen extends ConsumerWidget {
             ),
           const SizedBox(height: AppSpacing.xl),
 
+          // Quick-Access Baki & Investments Card (1 tap from Home)
+          ModernCard(
+            key: const Key('home_baki_investments_card'),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            onTap: () => context.push(AppRoutes.obligations),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: colors.primarySoft,
+                        borderRadius: AppRadii.iconRadius,
+                      ),
+                      child: Icon(
+                        Icons.handshake_rounded,
+                        color: colors.primary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Baki & Investments',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(
+                            overview.openObligationCount == 0
+                                ? 'Track loans, baki & profit-sharing deals'
+                                : '${overview.openObligationCount} active deal${overview.openObligationCount == 1 ? '' : 's'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: colors.textSecondary,
+                    ),
+                  ],
+                ),
+                if (overview.hasObligationDelta) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.incomeSoft,
+                            borderRadius: AppRadii.iconRadius,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Out / Invested',
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  prefs.formatMoney(
+                                    overview.externalAssetsMinor,
+                                    maskIfHidden: true,
+                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(
+                                        color: colors.income,
+                                        fontFeatures:
+                                            AppTypography.tabularFeatures,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.expenseSoft,
+                            borderRadius: AppRadii.iconRadius,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Held / Borrowed',
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  prefs.formatMoney(
+                                    overview.liabilitiesMinor,
+                                    maskIfHidden: true,
+                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(
+                                        color: colors.expense,
+                                        fontFeatures:
+                                            AppTypography.tabularFeatures,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+
+          // Non-intrusive Backup Reminder Banner (when due)
+          if (showBackupBanner) ...[
+            ModernCard(
+              backgroundColor: colors.warningSoft,
+              borderColor: colors.warning.withValues(alpha: 0.45),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: colors.warning),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Backup reminder',
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: colors.warning,
+                          ),
+                        ),
+                        Text(
+                          'Uninstalling deletes local data. Save an .ahbackup copy.',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: colors.warning,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      final snoozeUntil = DateTime.now()
+                          .toUtc()
+                          .add(const Duration(days: 7))
+                          .toIso8601String();
+                      ref.read(databaseProvider).settingsDao.setValue(
+                        SettingKeys.backupReminderSnoozedUntil,
+                        snoozeUntil,
+                      );
+                    },
+                    child: const Text('Snooze'),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.warning,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    onPressed: () => context.push(AppRoutes.backup),
+                    child: const Text('Backup'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+
+          // Active Budget Warning / Exceeded Highlights
+          if (budgetAlerts.isNotEmpty) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Budget Alerts',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.reports),
+                  child: Text(l10n.seeAll),
+                ),
+              ],
+            ),
+            for (final b in budgetAlerts.take(2)) ...[
+              ModernCard(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                onTap: () => context.go(AppRoutes.reports),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            b.categoryName,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                        ),
+                        Text(
+                          b.isExceeded
+                              ? '${b.percent}% · Over'
+                              : '${b.percent}% · Alert',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: b.isExceeded ? colors.expense : colors.warning,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ModernProgressBar(
+                      fraction: b.fraction,
+                      status: b.isExceeded
+                          ? ProgressStatus.exceeded
+                          : ProgressStatus.warning,
+                      height: 9,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            const SizedBox(height: AppSpacing.md),
+          ],
+
           // Recent Transactions Section
           Row(
             children: [
@@ -449,6 +738,7 @@ class DashboardScreen extends ConsumerWidget {
                       onTap: recent[i].isStandardEditable
                           ? () => showModalBottomSheet<void>(
                               context: context,
+                              useRootNavigator: true,
                               isScrollControlled: true,
                               builder: (_) =>
                                   AddTransactionSheet(existing: recent[i]),
@@ -484,6 +774,7 @@ class DashboardScreen extends ConsumerWidget {
 
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {

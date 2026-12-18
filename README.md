@@ -4,7 +4,7 @@
 > *(Working name: Amar Hisab — rebrandable before v1.0 release.)*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-4F46E5.svg)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Phase%203%20%E2%80%94%20In%20Development-7C3AED.svg)](docs/PROGRESS.md)
+[![Status](https://img.shields.io/badge/Status-v1.0%20Feature%20Complete%20(Phase%203%20Done)-16A34A.svg)](docs/PROGRESS.md)
 
 ---
 
@@ -18,7 +18,7 @@
 
 ---
 
-## Features (v1.0 Roadmap)
+## Features (v1.0 — Implemented & Verified)
 
 - **Separate Books (Workspaces):** `Personal`, `Business`, and custom books with strict balance/category/budget/report isolation.
 - **Accounts / Wallets & Transfers:** Cash, Bank, Mobile Wallet (bKash/Nagad/Rocket), and Savings with opening balances + same-book transfers (excluded from income/expense) with optional transfer/cash-out fees.
@@ -34,7 +34,7 @@
 
 ## Screenshots
 
-*(Screenshots of the live app on Android / Samsung Galaxy S9+ will be added starting in Milestone 1 as each screen ships. Pre-code design specifications are in [`docs/DESIGN.md`](docs/DESIGN.md).)*
+*(Screenshots of the live app on Android will be added in Phase 4 as release polish finishes. Pre-code design specifications are in [`docs/DESIGN.md`](docs/DESIGN.md).)*
 
 ---
 
@@ -77,10 +77,10 @@ flutter gen-l10n
 
 ---
 
-## Run on Emulator & Real Android Device (Samsung Galaxy S9+)
+## Run on Emulator & Real Android Device (Android 8.0+)
 
 ### Real Phone (USB Debugging)
-1. On your Samsung Galaxy S9+: **Settings → About phone → Software information → tap Build number 7 times** to enable Developer Options.
+1. On your Android device: **Settings → About phone → Software information → tap Build number 7 times** to enable Developer Options.
 2. Go to **Settings → Developer options → enable USB debugging**.
 3. Connect via USB cable and tap **Allow USB debugging** on the phone.
 4. Verify detection and launch:
@@ -156,7 +156,7 @@ Output APK: `build/app/outputs/flutter-apk/app-release.apk`
 ## Troubleshooting
 
 - **Low disk space on `C:` drive during Android/Flutter setup:** Place Flutter (`D:\dev\flutter`), Android SDK (`D:\dev\Android\Sdk`), `PUB_CACHE` (`D:\dev\pub-cache`), and `GRADLE_USER_HOME` (`D:\dev\.gradle`) on `D:\` to avoid filling `C:\`.
-- **`flutter devices` doesn't show Samsung Galaxy S9+:** Install Samsung Android USB Driver, use a data-capable USB cable (not charge-only), set USB mode to *File Transfer (MTP)*, and accept the RSA debugging prompt on the phone.
+- **`flutter devices` doesn't show your Android phone:** Install your device manufacturer's USB driver (on Windows), use a data-capable USB cable (not charge-only), set USB mode to *File Transfer (MTP)*, and accept the RSA debugging prompt on the phone.
 - **Windows path with spaces (`Error when reading '/main.dart'`):** Always pass `-t lib/main.dart` when running `flutter run` or `flutter build apk` inside a folder containing spaces (e.g., `Software Development lab`).
 - **Gradle `Network is unreachable` / IPv6 download error:** Set `$env:JAVA_TOOL_OPTIONS='-Djava.net.preferIPv4Stack=true'` before running Gradle/Flutter Android builds.
 - **Drift generated files missing:** Run `dart run build_runner build`. To refresh the versioned schema snapshot after a schema bump, run `dart run drift_dev schema dump lib/data/database/app_database.dart drift_schemas/`.

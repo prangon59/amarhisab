@@ -38,16 +38,29 @@ class FloatingNavDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          0,
-          AppSpacing.lg,
-          AppSpacing.md,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            colors.background.withValues(alpha: 0.0),
+            colors.background.withValues(alpha: 0.88),
+            colors.background,
+          ],
+          stops: const [0.0, 0.45, 1.0],
         ),
-        child: Stack(
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            18,
+            AppSpacing.lg,
+            AppSpacing.md,
+          ),
+          child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
           children: [
@@ -123,6 +136,7 @@ class FloatingNavDock extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

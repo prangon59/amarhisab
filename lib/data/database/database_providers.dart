@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/date/local_date.dart';
 import '../../core/date/period_calculator.dart';
+import '../services/app_lock_service.dart';
 import 'app_database.dart';
+import 'daos/budgets_dao.dart';
 import 'daos/ledger_dao.dart';
 import 'daos/settings_dao.dart';
 import 'daos/transactions_dao.dart';
@@ -15,11 +17,30 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
-/// Runs idempotent first-launch seeding and cleans up any expired Undo rows.
-final appBootstrapProvider = FutureProvider<void>((ref) async {
+/// Singleton App Lock service (Keystore PIN + Biometrics).
+final appLockServiceProvider = Provider<AppLockService>(
+  (ref) => AppLockService(),
+);
+
+/// Tracks whether the App Lock overlay is currently blocking access.
+final isAppLockedProvider = StateProvider<bool>((ref) => false);
+
+/// Runs idempotent first-launch seeding, purges expired Undo rows,
+/// runs duplicate-proof recurring catch-up, and initializes App Lock state.
+final appBootstrapProvider = FutureProvider<int>((ref) async {
   final db = ref.watch(databaseProvider);
   await DatabaseSeeder.seedIfNeeded(db);
   await db.ledgerDao.purgeExpiredSoftDeletes();
+  final postedRecurring = await db.recurringDao.processDueRules();
+
+  final prefs = await db.settingsDao.getPreferences();
+  if (prefs.appLockEnabled) {
+    final hasPin = await ref.read(appLockServiceProvider).hasPinConfigured();
+    if (hasPin) {
+      ref.read(isAppLockedProvider.notifier).state = true;
+    }
+  }
+  return postedRecurring;
 });
 
 /// Reactive app settings stream backed by `app_settings`.
@@ -153,3 +174,40 @@ final obligationLedgerProvider =
       final db = ref.watch(databaseProvider);
       return db.transactionsDao.watchTransactionsForObligation(obligationId);
     });
+
+/// Current month's budget progress for Dashboard alert highlights.
+final currentPeriodBudgetsProvider = StreamProvider<List<BudgetProgress>>((ref) {
+  final db = ref.watch(databaseProvider);
+  final book = ref.watch(activeBookRowProvider);
+  final period = ref.watch(currentPeriodProvider);
+  if (book == null) return Stream.value(const []);
+  return db.budgetsDao.watchBudgetsForPeriod(
+    bookId: book.id,
+    yearMonth: period.yearMonth,
+    periodStartIso: period.start.toIso(),
+    periodEndIso: period.end.toIso(),
+  );
+});
+
+/// Determines whether the non-intrusive Dashboard Backup Reminder banner is due.
+final shouldShowBackupReminderProvider = FutureProvider<bool>((ref) async {
+  final prefs = ref.watch(preferencesProvider).valueOrNull;
+  if (prefs == null || !prefs.backupReminderEnabled) return false;
+
+  final db = ref.watch(databaseProvider);
+  final snoozed =
+      await db.settingsDao.getValue(SettingKeys.backupReminderSnoozedUntil);
+  if (snoozed != null && snoozed.isNotEmpty) {
+    final until = DateTime.tryParse(snoozed);
+    if (until != null && DateTime.now().toUtc().isBefore(until)) {
+      return false;
+    }
+  }
+
+  if (prefs.lastBackupAt == null) {
+    return prefs.txSinceBackup >= 5;
+  }
+  final last = DateTime.tryParse(prefs.lastBackupAt!);
+  final daysSince = last != null ? DateTime.now().toUtc().difference(last).inDays : 0;
+  return daysSince >= 14 || prefs.txSinceBackup >= 25;
+});

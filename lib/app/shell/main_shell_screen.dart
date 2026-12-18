@@ -55,6 +55,7 @@ class MainShellScreen extends StatelessWidget {
         },
         onAddPressed: () => showModalBottomSheet<void>(
           context: context,
+          useRootNavigator: true,
           isScrollControlled: true,
           builder: (_) => const AddTransactionSheet(),
         ),

@@ -11,6 +11,7 @@ import '../../../core/widgets/mesh_hero_card.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/modern_progress_bar.dart';
 import '../../../core/widgets/primary_gradient_button.dart';
+import '../../../core/widgets/text_controller_scope.dart';
 import '../../../data/database/daos/ledger_dao.dart';
 import '../../../data/database/daos/obligations_dao.dart';
 import '../../../data/database/daos/settings_dao.dart';
@@ -360,8 +361,6 @@ class ObligationDetailScreen extends ConsumerWidget {
     AppPreferences prefs,
     List<AccountWithBalance> accounts,
   ) async {
-    final amountCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
     var reinvest = false;
     String? accountId = accounts.isNotEmpty ? accounts.first.account.id : null;
     final isGiven = summary.obligation.kind == 'investment_given';
@@ -370,8 +369,13 @@ class ObligationDetailScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
+      builder: (ctx) => TextControllerScope(
+        initialTexts: const ['', ''],
+        builder: (ctx, ctrls) {
+          final amountCtrl = ctrls[0];
+          final noteCtrl = ctrls[1];
+          return StatefulBuilder(
+            builder: (ctx, setModalState) => Padding(
           padding: EdgeInsets.fromLTRB(
             AppSpacing.lg,
             0,
@@ -466,10 +470,10 @@ class ObligationDetailScreen extends ConsumerWidget {
             ),
           ),
         ),
+      );
+        },
       ),
     );
-    amountCtrl.dispose();
-    noteCtrl.dispose();
   }
 
   Future<void> _showTopUpSheet(
@@ -479,16 +483,19 @@ class ObligationDetailScreen extends ConsumerWidget {
     AppPreferences prefs,
     List<AccountWithBalance> accounts,
   ) async {
-    final amountCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
     var accountId = accounts.first.account.id;
 
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
+      builder: (ctx) => TextControllerScope(
+        initialTexts: const ['', ''],
+        builder: (ctx, ctrls) {
+          final amountCtrl = ctrls[0];
+          final noteCtrl = ctrls[1];
+          return StatefulBuilder(
+            builder: (ctx, setModalState) => Padding(
           padding: EdgeInsets.fromLTRB(
             AppSpacing.lg,
             0,
@@ -565,10 +572,10 @@ class ObligationDetailScreen extends ConsumerWidget {
             ),
           ),
         ),
+      );
+        },
       ),
     );
-    amountCtrl.dispose();
-    noteCtrl.dispose();
   }
 
   Future<void> _showReturnSheet(
@@ -578,9 +585,6 @@ class ObligationDetailScreen extends ConsumerWidget {
     AppPreferences prefs,
     List<AccountWithBalance> accounts,
   ) async {
-    final principalCtrl = TextEditingController();
-    final profitCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
     var accountId = accounts.first.account.id;
     final isInv = ObligationsDao.isInvestmentKind(summary.obligation.kind);
     final activePlain = MoneyFormatter.formatPlain(
@@ -592,8 +596,14 @@ class ObligationDetailScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
+      builder: (ctx) => TextControllerScope(
+        initialTexts: const ['', '', ''],
+        builder: (ctx, ctrls) {
+          final principalCtrl = ctrls[0];
+          final profitCtrl = ctrls[1];
+          final noteCtrl = ctrls[2];
+          return StatefulBuilder(
+            builder: (ctx, setModalState) => Padding(
           padding: EdgeInsets.fromLTRB(
             AppSpacing.lg,
             0,
@@ -712,11 +722,10 @@ class ObligationDetailScreen extends ConsumerWidget {
             ),
           ),
         ),
+      );
+        },
       ),
     );
-    principalCtrl.dispose();
-    profitCtrl.dispose();
-    noteCtrl.dispose();
   }
 
   Future<void> _showLossSheet(
@@ -725,80 +734,85 @@ class ObligationDetailScreen extends ConsumerWidget {
     ObligationSummary summary,
     AppPreferences prefs,
   ) async {
-    final ctrl = TextEditingController(
-      text: MoneyFormatter.formatPlain(
-        summary.activePrincipalMinor,
-        decimalDigits: prefs.decimalDigits,
-      ),
+    final initialAmount = MoneyFormatter.formatPlain(
+      summary.activePrincipalMinor,
+      decimalDigits: prefs.decimalDigits,
     );
-    final noteCtrl = TextEditingController();
 
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          summary.isAsset ? 'Record Capital Loss / Write-Off' : 'Record Forgiven Amount',
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Non-cash adjustment: updates active principal and True Net Worth without changing wallet cash.',
+      builder: (ctx) => TextControllerScope(
+        initialTexts: [initialAmount, ''],
+        builder: (ctx, ctrls) {
+          final ctrl = ctrls[0];
+          final noteCtrl = ctrls[1];
+          return AlertDialog(
+            title: Text(
+              summary.isAsset
+                  ? 'Record Capital Loss / Write-Off'
+                  : 'Record Forgiven Amount',
             ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: ctrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                prefixText: '${prefs.currencySymbol} ',
-                labelText: 'Amount',
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Non-cash adjustment: updates active principal and True Net Worth without changing wallet cash.',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: ctrl,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    prefixText: '${prefs.currencySymbol} ',
+                    labelText: 'Amount',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: noteCtrl,
+                  decoration:
+                      const InputDecoration(labelText: 'Reason (optional)'),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Cancel'),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextField(
-              controller: noteCtrl,
-              decoration: const InputDecoration(labelText: 'Reason (optional)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              try {
-                final minor = MoneyFormatter.parseToMinor(
-                  ctrl.text,
-                  decimalDigits: prefs.decimalDigits,
-                );
-                await ref
-                    .read(databaseProvider)
-                    .obligationsDao
-                    .recordLossOrWriteOff(
-                      obligationId: summary.obligation.id,
-                      amountMinor: minor,
-                      txDateIso: LocalDate.today().toIso(),
-                      note: noteCtrl.text,
+              FilledButton(
+                onPressed: () async {
+                  try {
+                    final minor = MoneyFormatter.parseToMinor(
+                      ctrl.text,
+                      decimalDigits: prefs.decimalDigits,
                     );
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              } on DomainException catch (e) {
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text(e.message)),
-                  );
-                }
-              }
-            },
-            child: const Text('Record'),
-          ),
-        ],
+                    await ref
+                        .read(databaseProvider)
+                        .obligationsDao
+                        .recordLossOrWriteOff(
+                          obligationId: summary.obligation.id,
+                          amountMinor: minor,
+                          txDateIso: LocalDate.today().toIso(),
+                          note: noteCtrl.text,
+                        );
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                  } on DomainException catch (e) {
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(content: Text(e.message)),
+                      );
+                    }
+                  }
+                },
+                child: const Text('Record'),
+              ),
+            ],
+          );
+        },
       ),
     );
-    ctrl.dispose();
-    noteCtrl.dispose();
   }
 
   Future<void> _confirmDeleteDeal(

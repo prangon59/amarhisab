@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +14,8 @@ import '../../../data/database/database_providers.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// Soft-deletes a transaction (or its linked `batch_id` pair) and shows a
-/// 5-second Undo snackbar. Permanently purges once dismissed without Undo.
+/// 4-second auto-dismissing Undo banner with a circular countdown indicator.
+/// Permanently purges once the countdown finishes or the banner is dismissed.
 Future<void> deleteTransactionWithUndo({
   required BuildContext context,
   required WidgetRef ref,
@@ -21,33 +24,126 @@ Future<void> deleteTransactionWithUndo({
   final l10n = AppLocalizations.of(context);
   final dao = ref.read(databaseProvider).transactionsDao;
   final messenger = ScaffoldMessenger.of(context);
+  const undoDuration = Duration(seconds: 4);
 
   final deletedIds = await dao.softDeleteForUndo(detail.tx.id);
   if (deletedIds.isEmpty) return;
 
   final isBatch = deletedIds.length > 1;
   var undone = false;
+  late ScaffoldFeatureController<SnackBar, SnackBarClosedReason> controller;
 
   messenger.hideCurrentSnackBar();
-  final controller = messenger.showSnackBar(
+  controller = messenger.showSnackBar(
     SnackBar(
-      duration: const Duration(seconds: 5),
-      content: Text(isBatch ? l10n.batchDeletedUndo : l10n.txDeletedUndo),
-      action: SnackBarAction(
-        label: l10n.undo,
-        onPressed: () {
+      duration: undoDuration,
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      shape: RoundedRectangleBorder(borderRadius: AppRadii.controlRadius),
+      content: _UndoCountdownContent(
+        message: isBatch ? l10n.batchDeletedUndo : l10n.txDeletedUndo,
+        undoLabel: l10n.undo,
+        duration: undoDuration,
+        onUndo: () {
+          if (undone) return;
           undone = true;
           dao.undoSoftDelete(deletedIds);
+          controller.close();
         },
       ),
     ),
   );
 
+  // Explicit auto-close timer guarantees the banner always disappears after
+  // 4 seconds even when Android accessibility services extend SnackBars.
+  final autoCloseTimer = Timer(undoDuration, () {
+    if (!undone) {
+      controller.close();
+    }
+  });
+
   controller.closed.then((_) {
+    autoCloseTimer.cancel();
     if (!undone) {
       dao.purgeSoftDeletedIds(deletedIds);
     }
   });
+}
+
+class _UndoCountdownContent extends StatelessWidget {
+  const _UndoCountdownContent({
+    required this.message,
+    required this.undoLabel,
+    required this.duration,
+    required this.onUndo,
+  });
+
+  final String message;
+  final String undoLabel;
+  final Duration duration;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final totalSeconds = duration.inSeconds;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            message,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 10),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 1.0, end: 0.0),
+          duration: duration,
+          builder: (context, value, _) {
+            final secsLeft = (value * totalSeconds).ceil().clamp(0, totalSeconds);
+            return SizedBox(
+              width: 26,
+              height: 26,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    value: value,
+                    strokeWidth: 2.5,
+                    color: const Color(0xFF818CF8),
+                    backgroundColor: Colors.white.withValues(alpha: 0.22),
+                  ),
+                  Text(
+                    '$secsLeft',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        const SizedBox(width: 6),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: const Color(0xFFA5B4FC),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            minimumSize: const Size(48, 36),
+          ),
+          onPressed: onUndo,
+          child: Text(
+            undoLabel.toUpperCase(),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Modern transaction list tile supporting Expense, Income, Transfer (+ fee),

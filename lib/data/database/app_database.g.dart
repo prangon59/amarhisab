@@ -5247,6 +5247,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final ObligationsDao obligationsDao = ObligationsDao(
     this as AppDatabase,
   );
+  late final ReportsDao reportsDao = ReportsDao(this as AppDatabase);
+  late final BudgetsDao budgetsDao = BudgetsDao(this as AppDatabase);
+  late final RecurringDao recurringDao = RecurringDao(this as AppDatabase);
   late final LedgerDao ledgerDao = LedgerDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>

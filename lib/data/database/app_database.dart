@@ -7,9 +7,12 @@ import 'package:path_provider/path_provider.dart';
 
 import 'daos/accounts_dao.dart';
 import 'daos/books_dao.dart';
+import 'daos/budgets_dao.dart';
 import 'daos/categories_dao.dart';
 import 'daos/ledger_dao.dart';
 import 'daos/obligations_dao.dart';
+import 'daos/recurring_dao.dart';
+import 'daos/reports_dao.dart';
 import 'daos/settings_dao.dart';
 import 'daos/transactions_dao.dart';
 import 'tables/schema_tables.dart';
@@ -34,6 +37,9 @@ part 'app_database.g.dart';
     CategoriesDao,
     TransactionsDao,
     ObligationsDao,
+    ReportsDao,
+    BudgetsDao,
+    RecurringDao,
     LedgerDao,
   ],
 )

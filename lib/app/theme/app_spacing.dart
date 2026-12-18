@@ -14,7 +14,7 @@ abstract final class AppSpacing {
   static const double minTouchTarget = 48;
 
   /// Bottom clearance so scroll views never hide behind FloatingNavDock.
-  static const double dockClearance = 104;
+  static const double dockClearance = 132;
 }
 
 abstract final class AppRadii {

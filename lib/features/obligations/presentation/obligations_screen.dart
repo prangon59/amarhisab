@@ -12,6 +12,7 @@ import '../../../core/money/money_formatter.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/modern_card.dart';
 import '../../../core/widgets/primary_gradient_button.dart';
+import '../../../core/widgets/text_controller_scope.dart';
 import '../../../data/database/daos/ledger_dao.dart';
 import '../../../data/database/daos/obligations_dao.dart';
 import '../../../data/database/daos/settings_dao.dart';
@@ -116,10 +117,15 @@ class _ObligationsScreenState extends ConsumerState<ObligationsScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Net External Position',
-                  style: Theme.of(context).textTheme.labelLarge,
+                Expanded(
+                  child: Text(
+                    'Net External Position',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
                 ),
+                const SizedBox(width: AppSpacing.sm),
                 Text(
                   prefs.formatMoney(netPos, showPlus: true, maskIfHidden: true),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -227,10 +233,6 @@ class _ObligationsScreenState extends ConsumerState<ObligationsScreen> {
     required AppPreferences prefs,
     required List<AccountWithBalance> accounts,
   }) async {
-    final nameCtrl = TextEditingController();
-    final amountCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
     var kind = 'investment_given';
     var isOpening = accounts.isEmpty;
     String? accountId = accounts.isNotEmpty ? accounts.first.account.id : null;
@@ -240,8 +242,15 @@ class _ObligationsScreenState extends ConsumerState<ObligationsScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
+      builder: (ctx) => TextControllerScope(
+        initialTexts: const ['', '', '', ''],
+        builder: (ctx, ctrls) {
+          final nameCtrl = ctrls[0];
+          final amountCtrl = ctrls[1];
+          final phoneCtrl = ctrls[2];
+          final noteCtrl = ctrls[3];
+          return StatefulBuilder(
+            builder: (ctx, setModalState) => Padding(
           padding: EdgeInsets.fromLTRB(
             AppSpacing.lg,
             0,
@@ -373,12 +382,10 @@ class _ObligationsScreenState extends ConsumerState<ObligationsScreen> {
             ),
           ),
         ),
+      );
+        },
       ),
     );
-    nameCtrl.dispose();
-    amountCtrl.dispose();
-    phoneCtrl.dispose();
-    noteCtrl.dispose();
   }
 }
 

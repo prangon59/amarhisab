@@ -114,12 +114,15 @@ flutter test
 
 ## Release Build (Signed Android APK)
 
-*(Configured in Phase 4. Never commit your keystore or `android/key.properties` to Git.)*
+*(Configured with R8 shrinking and split-per-ABI builds. Never commit `*.jks`, `*.keystore`, or `android/key.properties` to Git.)*
 
 ```powershell
-flutter build apk --release
+flutter build apk --release --split-per-abi -t lib/main.dart
 ```
-Output APK: `build/app/outputs/flutter-apk/app-release.apk`
+Output APKs: `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` (~26.7 MB), `app-armeabi-v7a-release.apk`, and `app-x86_64-release.apk`.
+
+### Automated GitHub Releases
+Pushing any `v*` tag (e.g., `git tag v1.0.0 && git push origin v1.0.0`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which runs `flutter analyze`, `flutter test`, signs the release APKs using repository secrets (`KEYSTORE_BASE64`, `KEY_PROPERTIES`), and publishes them directly to **GitHub Releases**.
 
 ---
 

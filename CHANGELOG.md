@@ -3,9 +3,10 @@
 All notable changes to this project will be documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-18
 
 ### Added
+- **Phase 4 Release Polish & CI/CD:** Added custom Electric Indigo adaptive app icon & native splash screen (`flutter_launcher_icons`, `flutter_native_splash`), 5,000-transaction database performance test & full UI regression suite (`33/33` passing), R8 code/resource shrinking with split-per-ABI signed release APKs (`26.73 MB` arm64), and `.github/workflows/release.yml` for automated GitHub Releases on `v*` tag pushes.
 - Phase 0 Discovery & Product Requirements Document (`docs/PRD.md` v1.2) covering Personal & Business Books, Wallets, Transfers with fees, Monthly Budgets, Recurring Transactions, Baki & Investments with True Net Worth, Offline AES-256 Encrypted Backups, CSV Export, and PIN/Biometric App Lock.
 - Phase 2 Architecture (`docs/ARCHITECTURE.md`) for Flutter + Riverpod + GoRouter + Drift SQLite WAL.
 - Phase 2 Design System (`docs/DESIGN.md` v2.0) — Electric Indigo & Violet + Pure Spring Green & Bold Red modern fintech UI (Light & Dark, WCAG AA).

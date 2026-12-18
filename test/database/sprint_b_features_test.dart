@@ -9,7 +9,7 @@ import 'package:amar_hisab/features/backup/data/backup_service.dart';
 import 'package:amar_hisab/features/backup/domain/backup_codec.dart';
 import 'package:amar_hisab/features/backup/domain/csv_exporter.dart';
 import 'package:cryptography/cryptography.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 
 class _MemorySecureStore implements SecureKeyValueStore {
@@ -435,5 +435,60 @@ void main() {
     final freshLock = AppLockService(store: store, pbkdf2Iterations: 1000);
     final ok = await freshLock.verifyPin('4829');
     expect(ok.success, isTrue);
+  });
+
+  test('Performance & ledger accuracy: 5,000 transactions query and balance in <1s', () async {
+    final personalId = (await db.booksDao.getActiveBooks()).first.id;
+    final cashId = await db.accountsDao.createAccount(
+      bookId: personalId,
+      name: 'Cash',
+      type: 'cash',
+      openingBalanceMinor: 10000000,
+      icon: 'payments',
+      color: 0xFF16A34A,
+    );
+    final expCats = await db.categoriesDao
+        .watchCategories(personalId, type: 'expense')
+        .first;
+    final foodId = expCats.first.id;
+    final now = DateTime.now().toUtc().toIso8601String();
+
+    await db.batch((batch) {
+      batch.insertAll(
+        db.transactions,
+        [
+          for (var i = 0; i < 5000; i++)
+            TransactionsCompanion.insert(
+              id: 'perf-tx-$i',
+              bookId: personalId,
+              type: 'expense',
+              amountMinor: 1000, // ৳10.00 each -> ৳50,000.00 total
+              accountId: Value(cashId),
+              categoryId: Value(foodId),
+              txDate: '2026-12-${((i % 28) + 1).toString().padLeft(2, '0')}',
+              createdAt: now,
+              updatedAt: now,
+            ),
+        ],
+      );
+    });
+
+    final sw = Stopwatch()..start();
+    final ov = await db.ledgerDao.getBookOverview(
+      personalId,
+      periodStartIso: '2026-12-01',
+      periodEndIso: '2026-12-31',
+    );
+    final recent = await db.transactionsDao.watchRecentTransactions(personalId, limit: 50).first;
+    final trend = await db.reportsDao.getMonthlyTrend(
+      bookId: personalId,
+      anchorYearMonth: '2026-12',
+    );
+    sw.stop();
+
+    expect(ov.periodExpenseMinor, 5000000); // 5,000 * ৳10.00 = ৳50,000.00
+    expect(recent.length, 50);
+    expect(trend.last.expenseMinor, 5000000);
+    expect(sw.elapsedMilliseconds, lessThan(1000));
   });
 }
